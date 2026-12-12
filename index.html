@@ -51,19 +51,35 @@ details:last-of-type{border-bottom:1px solid var(--line)}
 summary{cursor:pointer;font-weight:600}
 details p{margin:10px 0 0;color:var(--muted)}
 footer{padding:30px 0 50px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+.form{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:24px;margin-top:18px;max-width:560px}
+.form label{display:block;font-weight:600;font-size:.95rem;margin:16px 0 6px}
+.form label:first-of-type{margin-top:0}
+.form label small{font-weight:400;color:var(--muted)}
+.form input[type=text],.form input[type=email],.form input[type=url],.form textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:11px 12px}
+.form textarea{min-height:110px;resize:vertical}
+.form input:focus,.form textarea:focus{outline:3px solid var(--teal);outline-offset:1px;border-color:transparent}
+.form .consent{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:18px}
+.form .consent input{margin-top:6px}
+.form button.btn{border:0;cursor:pointer;font:inherit;font-weight:600;margin-top:20px;width:100%}
+.form button.btn[disabled]{opacity:.6;cursor:progress}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.msg{margin-top:14px;padding:12px 14px;border-radius:6px;font-size:.95rem}
+.msg.err{background:#FBE9E7;color:#8A1F11}
+.msg.ok{background:var(--soft);color:var(--teal-d)}
+[hidden]{display:none!important}
 @media(max-width:560px){.row{grid-template-columns:62px 1fr;gap:10px}.hero{padding-top:40px}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="name">Nivan</span><a href="mailto:nivanpanghal@gmail.com">nivanpanghal@gmail.com</a></div></header>
+<header><div class="wrap"><span class="name">Nivan</span><a href="mailto:info@kurso.in">info@kurso.in</a></div></header>
 
 <main>
 <div class="wrap">
 
 <div class="hero">
-<h1>Every enquiry on your website gets seen and answered.</h1>
+<h1>Never miss an enquiry from your website again.</h1>
 <p class="lead">When a customer fills in your contact form, you are alerted straight away, they get an instant acknowledgement, and you are reminded if nobody has replied. I set it up and run it for you.</p>
-<a class="btn" href="mailto:nivanpanghal@gmail.com?subject=Free%202-week%20trial">Ask for a free 2-week trial</a>
+<a class="btn" href="#trial">Ask for a free 2-week trial</a>
 <p class="small">No payment details needed. You can stop at any time.</p>
 
 <div class="tl" aria-label="Example of what happens to one enquiry">
@@ -109,7 +125,7 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line);font-size:.9rem;colo
 <h3>I will</h3>
 <ul>
 <li>Use your enquiry data only to run this service for you.</li>
-<li>Tell you promptly if something fails or stops working.</li>
+<li>Monitor the service and fix problems quickly, and tell you if your enquiries are affected.</li>
 <li>Delete your data when you ask.</li>
 </ul>
 </div>
@@ -135,17 +151,76 @@ footer{padding:30px 0 50px;border-top:1px solid var(--line);font-size:.9rem;colo
 <details><summary>Do I need to change my website?</summary><p>Usually not. Your existing form is connected to the system. If your form cannot be connected, I can give you a simple replacement form to embed.</p></details>
 <details><summary>What does it cost after the trial?</summary><p>A one-time setup fee and a monthly fee, agreed with you in writing before the trial begins. You will never be charged without agreeing first.</p></details>
 <details><summary>What about phone calls?</summary><p>This covers website form enquiries only. It does not handle phone calls.</p></details>
-<details><summary>Where is my data kept?</summary><p>In a private cloud database used only for your enquiries. Other businesses cannot see it.</p></details>
+<details><summary>Where is my data kept?</summary><p>In a secure cloud database, kept separate for each business. Other businesses cannot see your enquiries.</p></details>
 </section>
 
-<section>
-<h2>Start with a message</h2>
+<section id="trial">
+<h2>Ask for a free 2-week trial</h2>
 <p>Tell me what your business does and where your enquiry form is. I will reply personally, usually within one working day.</p>
-<a class="btn" href="mailto:nivanpanghal@gmail.com?subject=Free%202-week%20trial">nivanpanghal@gmail.com</a>
+
+<form id="trial-form" class="form" hidden novalidate>
+<label for="t-name">Your name</label>
+<input id="t-name" type="text" autocomplete="name" required maxlength="200">
+<label for="t-email">Your email</label>
+<input id="t-email" type="email" autocomplete="email" required maxlength="254">
+<label for="t-biz">Business name <small>(optional)</small></label>
+<input id="t-biz" type="text" autocomplete="organization" maxlength="150">
+<label for="t-site">Website <small>(optional)</small></label>
+<input id="t-site" type="text" inputmode="url" autocomplete="url" placeholder="yourbusiness.com" maxlength="200">
+<label for="t-msg">Where is your enquiry form, and how do enquiries reach you today?</label>
+<textarea id="t-msg" required maxlength="3000"></textarea>
+<div class="hp" aria-hidden="true"><label>Leave empty <input type="text" id="t-hp" tabindex="-1" autocomplete="off"></label></div>
+<label class="consent"><input type="checkbox" id="t-consent" required> <span>I agree to be contacted by email about my trial request. I will use these details only to reply to you.</span></label>
+<button class="btn" id="t-go" type="submit">Send trial request</button>
+<div id="t-err" class="msg err" role="alert" hidden></div>
+</form>
+
+<div id="t-ok" class="msg ok" role="status" hidden><strong>Thank you.</strong> I have your request and will reply personally, usually within one working day. A confirmation email is on its way.</div>
+
+<a id="t-mailbtn" class="btn" href="mailto:info@kurso.in?subject=Free%202-week%20trial">info@kurso.in</a>
+<p class="small" id="t-mailline" hidden>Prefer email? Write to <a href="mailto:info@kurso.in?subject=Free%202-week%20trial">info@kurso.in</a>.</p>
 </section>
 
 </div>
 </main>
 <footer><div class="wrap">Nivan · Independent automation services</div></footer>
+
+<script>
+// Trial-request form. It stays hidden (and the email button shows) until both values are filled in.
+const TRIAL = {
+  endpoint: '',   // e.g. 'https://n8n.kurso.in/webhook/lead-intake'
+  key: ''         // the intake_key of your own client row
+};
+(function () {
+  var f = document.getElementById('trial-form');
+  if (!TRIAL.endpoint || !TRIAL.key) return;
+  f.hidden = false;
+  document.getElementById('t-mailbtn').hidden = true;
+  document.getElementById('t-mailline').hidden = false;
+  var go = document.getElementById('t-go'), err = document.getElementById('t-err');
+  function fail(t) { err.textContent = t; err.hidden = false; }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault(); err.hidden = true;
+    var consent = document.getElementById('t-consent');
+    if (!f.checkValidity() || !consent.checked) { f.reportValidity(); return; }
+    var biz = document.getElementById('t-biz').value.trim(), site = document.getElementById('t-site').value.trim();
+    var msg = (biz ? 'Business: ' + biz + '\n' : '') + (site ? 'Website: ' + site + '\n' : '') +
+              (biz || site ? '\n' : '') + document.getElementById('t-msg').value.trim();
+    go.disabled = true; go.textContent = 'Sending\u2026';
+    var body = new URLSearchParams({
+      key: TRIAL.key, name: document.getElementById('t-name').value, email: document.getElementById('t-email').value,
+      message: msg, consent_to_contact: 'true', _hp: document.getElementById('t-hp').value, source: 'trial_request'
+    });
+    fetch(TRIAL.endpoint, { method: 'POST', body: body })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (x.r.ok && x.j.ok) { f.hidden = true; document.getElementById('t-mailline').hidden = true; document.getElementById('t-ok').hidden = false; return; }
+        fail(x.r.status === 400 && x.j.error ? 'Please check your details: ' + x.j.error + '.' : 'Sorry, something went wrong. Please try again, or email info@kurso.in.');
+        go.disabled = false; go.textContent = 'Send trial request';
+      })
+      .catch(function () { fail('Could not reach the server. Please try again, or email info@kurso.in.'); go.disabled = false; go.textContent = 'Send trial request'; });
+  });
+})();
+</script>
 </body>
 </html>

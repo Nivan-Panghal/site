@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Your estimate times</title>
+<script src="config.js"></script>
+<!--
+  Owner page: add and remove the times you can do free estimate visits.
+  Private link per business:  slots.html?c=<client id>&t=<owner token>   (keep it private; do not forward it)
+  Talks to n8n (N8N_BASE in config.js): GET /webhook/slots and POST /webhook/slots-save.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F6F8F9;--ink:#14232B;--muted:#4B5F68;--teal:#0F766E;--teal-d:#0B5A54;--line:#D5DEE2;--soft:#E7EFF1;--white:#fff;--err:#8A1F11}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Public Sans",system-ui,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 16px 56px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:22px;margin:0 0 16px}
+  .biz{color:var(--muted);margin:0 0 2px;font-size:.95rem}
+  h1{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.55rem;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+  h2{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.2rem;margin:0 0 4px}
+  p{margin:0 0 12px}
+  .muted{color:var(--muted)}
+  .small{font-size:.9rem}
+  label{display:block;font-weight:600;font-size:.95rem;margin:16px 0 6px}
+  input[type=date],input[type=time],select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-height:44px}
+  input:focus,select:focus,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:480px){.row{grid-template-columns:1fr}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:6px 8px 6px 14px;font-weight:600;font-size:.95rem}
+  .chip button{border:0;background:transparent;font:inherit;font-size:1.1rem;line-height:1;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:50%}
+  .btn{font:inherit;font-weight:600;border-radius:8px;border:1.5px solid var(--teal);background:var(--white);color:var(--teal-d);padding:10px 16px;cursor:pointer;min-height:44px}
+  .btn:hover{background:var(--soft)}
+  .btn.primary{background:var(--teal);color:var(--white)}
+  .btn.primary:hover{background:var(--teal-d)}
+  .btn.small{padding:6px 12px;min-height:36px;font-size:.9rem}
+  .btn.danger{border-color:#B4412F;color:#8A1F11}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
+  .timeadd{display:flex;gap:10px;align-items:flex-end}
+  .timeadd>div{flex:1}
+  .box{padding:12px 14px;border-radius:8px;background:var(--soft);margin:12px 0 0}
+  .box.ok{background:#E3F4EA;color:#0B4A2A}
+  .box.err{background:#FBE9E7;color:var(--err)}
+  .day{margin:18px 0 0}
+  .dayhead{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .dayhead h3{margin:0;font-size:1rem}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--soft)}
+  .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600;background:var(--soft);color:var(--teal-d);margin-right:8px}
+  .badge.req{background:#FDE9B5;color:#6B4A00}
+  .badge.conf{background:#CDEBD8;color:#0B4A2A}
+  .who{color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="head"><p class="muted">Loading…</p></div>
+  <div id="app" hidden>
+    <div class="card">
+      <h2>Add times</h2>
+      <p class="muted small">Customers only ever see the times you add here. Times are in <strong id="tz"></strong>.</p>
+
+      <div class="row">
+        <div>
+          <label for="from">Starting on</label>
+          <input id="from" type="date">
+        </div>
+        <div>
+          <label for="repeat">Repeat</label>
+          <select id="repeat">
+            <option value="day">Just that day</option>
+            <option value="wd1">Mon to Fri, for 1 week</option>
+            <option value="wd2">Mon to Fri, for 2 weeks</option>
+            <option value="wd4">Mon to Fri, for 4 weeks</option>
+            <option value="same4">Same weekday, for 4 weeks</option>
+            <option value="same8">Same weekday, for 8 weeks</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="newtime">Start times</label>
+      <div class="timeadd">
+        <div><input id="newtime" type="time" value="09:00" step="900"></div>
+        <button class="btn" id="addtime" type="button">Add time</button>
+      </div>
+      <div class="chips" id="chips" aria-label="Chosen start times"></div>
+
+      <label for="len">Visit length</label>
+      <select id="len">
+        <option value="30">30 minutes</option>
+        <option value="45">45 minutes</option>
+        <option value="60">1 hour</option>
+        <option value="90">1 hour 30 minutes</option>
+        <option value="120">2 hours</option>
+        <option value="180">3 hours</option>
+      </select>
+
+      <p class="muted small" id="preview" style="margin-top:14px"></p>
+      <button class="btn primary" id="save" type="button">Add these times</button>
+      <div id="saveMsg" role="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>Your times</h2>
+      <p class="muted small">Requested and confirmed visits can't be removed here. Handle those from your email.</p>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const C = (params.get('c') || '').trim(), T = (params.get('t') || '').trim();
+  const BASE = String(window.N8N_BASE || '').replace(/\/+$/, '');
+  let STATE = null;
+  const times = new Set(['09:00']);
+
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') n.className = v; else n.setAttribute(k, v); }
+    for (const kid of kids) n.append(kid);
+    return n;
+  }
+  function head(title, text, kind) {
+    $('head').replaceChildren(el('h1', {}, title), el('div', { class: 'box ' + (kind || '') }, text));
+  }
+  const hhmm = t => { const [h, m] = t.split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
+
+  // ---- date helpers (pure calendar maths on YYYY-MM-DD, no time zones involved)
+  const toUTC = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const iso = ms => new Date(ms).toISOString().slice(0, 10);
+  function datesFor(from, mode) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return [];
+    const start = toUTC(from), day = 86400000, out = [];
+    const wd = ms => new Date(ms).getUTCDay();             // 0 = Sunday
+    if (mode === 'day') return [from];
+    if (mode.startsWith('wd')) {
+      const weeks = Number(mode.slice(2));
+      for (let i = 0; i < weeks * 7; i++) { const ms = start + i * day; if (wd(ms) >= 1 && wd(ms) <= 5) out.push(iso(ms)); }
+    } else {
+      const weeks = Number(mode.slice(4));
+      for (let i = 0; i < weeks; i++) out.push(iso(start + i * 7 * day));
+    }
+    return out;
+  }
+  function plan() {
+    const dates = datesFor($('from').value, $('repeat').value), ts = [...times].sort(), len = Number($('len').value);
+    const items = [];
+    for (const d of dates) for (const t of ts) items.push({ date: d, time: t, minutes: len });
+    return items;
+  }
+  function renderChips() {
+    $('chips').replaceChildren(...[...times].sort().map(t => {
+      const b = el('button', { type: 'button', 'aria-label': 'Remove ' + hhmm(t) }, '×');
+      b.addEventListener('click', () => { times.delete(t); renderChips(); renderPreview(); });
+      return el('span', { class: 'chip' }, hhmm(t), b);
+    }));
+  }
+  function renderPreview() {
+    const n = plan().length;
+    $('preview').textContent = !times.size ? 'Add at least one start time.'
+      : !$('from').value ? 'Choose a starting date.'
+      : n > 200 ? 'That is more than 200 times at once. Please choose fewer.'
+      : 'This will add up to ' + n + ' time' + (n === 1 ? '' : 's') + '. Anything overlapping a time you already have is skipped.';
+    $('save').disabled = !times.size || !$('from').value || n === 0 || n > 200;
+  }
+
+  // ---- talking to n8n
+  async function api(kind, body) {
+    if (kind === 'list') {
+      const r = await fetch(BASE + '/webhook/slots?c=' + encodeURIComponent(C) + '&t=' + encodeURIComponent(T));
+      return { status: r.status, j: await r.json().catch(() => ({})) };
+    }
+    const r = await fetch(BASE + '/webhook/slots-save', { method: 'POST', body: new URLSearchParams({ payload: JSON.stringify(Object.assign({ c: C, t: T }, body)) }) });
+    return { status: r.status, j: await r.json().catch(() => ({})) };
+  }
+
+  async function load(keepMsg) {
+    if (!BASE) return head('Not live yet', 'This page is not live yet.', '');
+    if (!/^[0-9a-f-]{36}$/i.test(C) || !/^[0-9a-f]{32}$/i.test(T)) return head('This link is not valid', 'Please use the link from your welcome email.', 'err');
+    let res;
+    try { res = await api('list'); } catch (e) { return head('Could not load your times', 'Please check your connection and reload.', 'err'); }
+    if (res.status === 404 || res.status === 400) return head('This link is not valid', 'Please use the link from your welcome email.', 'err');
+    if (!res.j.ok) return head('Something went wrong', 'Please try again in a moment.', 'err');
+    STATE = res.j;
+    $('head').replaceChildren(el('p', { class: 'biz' }, STATE.business_name), el('h1', {}, 'Your estimate times'),
+      el('p', { class: 'muted' }, 'Add the times you can visit customers for a free estimate. They pick one, and you confirm it from your email.'));
+    $('tz').textContent = STATE.timezone;
+    $('app').hidden = false;
+    if (!$('from').value) { $('from').value = STATE.today; $('from').min = STATE.today; $('len').value = String(STATE.default_minutes); }
+    if (!keepMsg) $('saveMsg').replaceChildren();
+    renderList(); renderPreview();
+  }
+
+  function renderList() {
+    const byDay = new Map();
+    for (const s of STATE.slots) { const k = s.local_date; if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(s); }
+    if (!byDay.size) { $('list').replaceChildren(el('p', { class: 'muted' }, 'No times yet. Add some above and customers will be able to book them.')); return; }
+    const nodes = [];
+    for (const [d, arr] of byDay) {
+      const title = new Date(toUTC(d)).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+      const open = arr.filter(s => s.status === 'open');
+      const hb = el('div', { class: 'dayhead' }, el('h3', {}, title));
+      if (open.length) {
+        const clr = el('button', { type: 'button', class: 'btn small danger' }, 'Clear open times');
+        clr.addEventListener('click', () => remove(open.map(s => s.id), clr));
+        hb.append(clr);
+      }
+      const day = el('div', { class: 'day' }, hb);
+      for (const s of arr) {
+        const left = el('div', {}, el('span', { class: 'badge ' + (s.status === 'requested' ? 'req' : s.status === 'confirmed' ? 'conf' : '') },
+          s.status === 'open' ? 'Open' : s.status === 'requested' ? 'Waiting for you' : 'Confirmed'),
+          hhmm(s.local_time) + ' – ' + s.end_label);
+        if (s.status !== 'open') left.append(el('div', { class: 'who' }, [s.lead_name, s.lead_address].filter(Boolean).join(' · ')));
+        const row = el('div', { class: 'item' }, left);
+        if (s.status === 'open') {
+          const rm = el('button', { type: 'button', class: 'btn small' }, 'Remove');
+          rm.addEventListener('click', () => remove([s.id], rm));
+          row.append(rm);
+        }
+        day.append(row);
+      }
+      nodes.push(day);
+    }
+    $('list').replaceChildren(...nodes);
+  }
+
+  async function remove(ids, btn) {
+    btn.disabled = true;
+    try {
+      const { j } = await api('save', { action: 'remove', ids });
+      if (!j.ok) throw new Error();
+      await load(true);
+      if (j.kept) $('saveMsg').replaceChildren(el('div', { class: 'box' }, 'Some times were taken by a customer just now, so they were kept.'));
+    } catch (e) { btn.disabled = false; $('saveMsg').replaceChildren(el('div', { class: 'box err', role: 'alert' }, 'Could not remove that. Please try again.')); }
+  }
+
+  $('addtime').addEventListener('click', () => { const v = $('newtime').value; if (/^\d{2}:\d{2}$/.test(v)) { times.add(v); renderChips(); renderPreview(); } });
+  ['from', 'repeat', 'len'].forEach(id => $(id).addEventListener('change', renderPreview));
+  $('save').addEventListener('click', async () => {
+    const items = plan(); if (!items.length) return;
+    const b = $('save'); b.disabled = true; b.textContent = 'Adding…'; $('saveMsg').replaceChildren();
+    try {
+      const { j } = await api('save', { action: 'add', items });
+      if (!j.ok) throw new Error(j.error || 'failed');
+      const bits = [j.added + ' time' + (j.added === 1 ? '' : 's') + ' added'];
+      if (j.skipped) bits.push(j.skipped + ' skipped (overlapping or already there)');
+      if (j.invalid) bits.push(j.invalid + ' not added (in the past or too far ahead)');
+      $('saveMsg').replaceChildren(el('div', { class: 'box ' + (j.added ? 'ok' : ''), role: 'status' }, bits.join('. ') + '.'));
+      await load(true);
+    } catch (e) {
+      $('saveMsg').replaceChildren(el('div', { class: 'box err', role: 'alert' }, 'Could not add those times. Please try again in a moment.'));
+    }
+    b.textContent = 'Add these times'; renderPreview();
+  });
+
+  renderChips();
+  load();
+</script>
+</body>
+</html>

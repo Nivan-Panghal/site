@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Contact us</title>
+<script src="config.js"></script>
 <!--
   ONE FILE FOR EVERY CLIENT.
-  Set ENDPOINT below to your public n8n address (it must end in /webhook/lead-intake).
-  Per client, link to it like:
-    https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name
+  The n8n address lives in config.js (N8N_BASE). Per client, link to it like:
+    General enquiry form:  https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name
+    Estimate request form: https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name&f=estimate
   To embed in the client's own site:
-    <iframe src="...that link..." style="width:100%;height:640px;border:0" title="Contact form"></iframe>
+    <iframe src="...that link..." style="width:100%;height:820px;border:0" title="Contact form"></iframe>
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +39,13 @@
   .msg.err{display:block;background:#FBE9E7;color:var(--err)}
   .done{display:none;text-align:center;padding:12px 0}
   .done h2{color:var(--teal-d);margin:0 0 6px;font-family:"Bricolage Grotesque","Public Sans",sans-serif}
+  select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:11px 12px}
+  select:focus{outline:3px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:480px){.row{grid-template-columns:1fr}}
+  .est{display:none}
+  .cta{display:inline-block;margin-top:14px;padding:13px 22px;border-radius:6px;background:var(--teal);color:var(--white);font-weight:600;text-decoration:none}
+  .cta:hover{background:var(--teal-d)}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
@@ -46,7 +54,7 @@
   <div class="card">
     <form id="f" novalidate>
       <h1 id="title">Send us an enquiry</h1>
-      <p class="lead">Tell us what you need and we will get back to you shortly.</p>
+      <p class="lead" id="lead">Tell us what you need and we will get back to you shortly.</p>
 
       <label for="name">Your name</label>
       <input id="name" name="name" type="text" autocomplete="name" required maxlength="200">
@@ -57,58 +65,119 @@
       <label for="phone">Phone <small>(optional)</small></label>
       <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="50">
 
-      <label for="message">How can we help?</label>
-      <textarea id="message" name="message" required maxlength="5000"></textarea>
+      <div class="est">
+        <label for="address">Property address <small>(street and city)</small></label>
+        <input id="address" name="address" type="text" autocomplete="street-address" maxlength="300">
+
+        <div class="row">
+          <div>
+            <label for="zip">ZIP code</label>
+            <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="12">
+          </div>
+          <div>
+            <label for="job">What needs painting?</label>
+            <select id="job" name="job">
+              <option value="interior">Inside</option>
+              <option value="exterior">Outside</option>
+              <option value="both">Inside and outside</option>
+              <option value="other">Something else</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="timeline">When would you like it done?</label>
+        <select id="timeline" name="timeline">
+          <option>As soon as possible</option>
+          <option>Within 2 weeks</option>
+          <option>Within a month</option>
+          <option>Just planning, no rush</option>
+        </select>
+      </div>
+
+      <label for="message"><span id="msglabel">How can we help?</span></label>
+      <textarea id="message" name="message" maxlength="5000"></textarea>
 
       <div class="hp" aria-hidden="true"><label>Leave empty <input type="text" name="_hp" tabindex="-1" autocomplete="off"></label></div>
 
-      <label class="consent"><input type="checkbox" id="consent" required> <span>I agree to be contacted about my enquiry.</span></label>
+      <label class="consent"><input type="checkbox" id="consent" required> <span id="consenttext">I agree to be contacted about my enquiry.</span></label>
 
       <button id="go" type="submit">Send enquiry</button>
       <div id="err" class="msg" role="alert"></div>
     </form>
     <div id="done" class="done" role="status">
       <h2>Thank you</h2>
-      <p>We have received your enquiry and will be in touch shortly.</p>
+      <p id="donemsg">We have received your enquiry and will be in touch shortly.</p>
+      <a id="pickbtn" class="cta" href="#" style="display:none">Choose a time for the visit</a>
     </div>
   </div>
 </main>
 
 <script>
-  // >>> Set this to your public n8n address <<<
-  const ENDPOINT = '';   // e.g. 'https://n8n.kurso.in/webhook/lead-intake'
-
   const params = new URLSearchParams(location.search);
   const KEY = (params.get('key') || '').trim();
   const BIZ = (params.get('b') || '').trim().slice(0, 80);
-  if (BIZ) { document.title = BIZ; document.getElementById('title').textContent = 'Contact ' + BIZ; }
+  const EST = params.get('f') === 'estimate';
+  const BASE = String(window.N8N_BASE || '').replace(/\/+$/, '');
+  const ENDPOINT = BASE ? BASE + (EST ? '/webhook/estimate-intake' : '/webhook/lead-intake') : '';
 
-  const f = document.getElementById('f'), go = document.getElementById('go'), err = document.getElementById('err');
+  const $ = id => document.getElementById(id);
+  const f = $('f'), go = $('go'), err = $('err');
   const show = t => { err.textContent = t; err.className = 'msg err'; };
+  const label = EST ? 'Request free estimate' : 'Send enquiry';
+
+  if (BIZ) { document.title = BIZ; $('title').textContent = (EST ? 'Free estimate from ' : 'Contact ') + BIZ; }
+  if (EST) {
+    document.querySelector('.est').style.display = 'block';
+    $('address').required = true; $('zip').required = true;
+    if (!BIZ) $('title').textContent = 'Request a free estimate';
+    $('lead').textContent = 'Tell us about the job. You can pick a time for a free estimate visit right after.';
+    $('msglabel').innerHTML = 'Anything we should know? <small>(optional)</small>';
+    $('consenttext').textContent = 'I agree to be contacted about my estimate request.';
+    go.textContent = label;
+  } else {
+    $('message').required = true;
+  }
 
   f.addEventListener('submit', async e => {
     e.preventDefault();
     err.className = 'msg';
     if (!ENDPOINT) return show('This form is not live yet. Please contact the business directly.');
     if (!KEY) return show('This form is not set up correctly (missing key). Please contact the business directly.');
-    if (!f.checkValidity() || !document.getElementById('consent').checked) {
-      f.reportValidity(); return;
-    }
+    if (!f.checkValidity() || !$('consent').checked) { f.reportValidity(); return; }
     go.disabled = true; go.textContent = 'Sending…';
-    const body = new URLSearchParams({
+    const data = {
       key: KEY, name: f.name.value, email: f.email.value, phone: f.phone.value,
-      message: f.message.value, consent_to_contact: 'true', _hp: f._hp.value, source: 'hosted_form'
-    });
+      message: f.message.value, consent_to_contact: 'true', _hp: f._hp.value,
+      source: EST ? 'estimate_form' : 'hosted_form'
+    };
+    if (EST) Object.assign(data, { address: f.address.value, zip: f.zip.value, job_type: f.job.value, timeline: f.timeline.value });
     try {
       // urlencoded = a "simple" request, so no CORS preflight is needed
-      const r = await fetch(ENDPOINT, { method: 'POST', body });
+      const r = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(data) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) { f.style.display = 'none'; document.getElementById('done').style.display = 'block'; return; }
+      if (r.ok && j.ok) {
+        f.style.display = 'none'; $('done').style.display = 'block';
+        if (EST) {
+          const who = j.business_name || BIZ || 'We';
+          if (j.next === 'pick' && j.pick_url) {
+            $('donemsg').textContent = 'Your request is in. The last step is choosing a time for a free estimate visit.';
+            const b = $('pickbtn'); b.href = j.pick_url; b.style.display = 'inline-block';
+            b.target = '_top';
+          } else if (j.next === 'area') {
+            $('donemsg').textContent = who + ' will check whether they cover your address and get back to you.';
+          } else if (j.next === 'wait') {
+            $('donemsg').textContent = who + ' has your request and will be in touch shortly to arrange a free estimate visit.';
+          } else {
+            $('donemsg').textContent = 'We already have your request and have passed on your message.';
+          }
+        }
+        return;
+      }
       show(r.status === 400 && j.error ? 'Please check your details: ' + j.error + '.' : 'Sorry, something went wrong. Please try again in a moment.');
     } catch (x) {
       show('Could not reach the server. Please check your connection and try again.');
     }
-    go.disabled = false; go.textContent = 'Send enquiry';
+    go.disabled = false; go.textContent = label;
   });
 </script>
 </body>

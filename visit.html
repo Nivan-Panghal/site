@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Cancel or move a visit</title>
+<script src="config.js"></script>
+<!--
+  Painter page: cancel a confirmed estimate visit, or move it by asking the customer to choose a new time.
+  Opened from the "Cancel or reschedule" button on the enquiry page:  visit.html?l=<lead id>&t=<private token>
+  It talks to n8n (N8N_BASE in config.js): GET /webhook/visit and POST /webhook/visit-change.
+  Nothing changes until the button is pressed and confirmed.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F6F8F9;--ink:#14232B;--muted:#4B5F68;--teal:#0F766E;--teal-d:#0B5A54;--line:#D5DEE2;--soft:#E7EFF1;--white:#fff;--err:#8A1F11;--warn:#7A4B00}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Public Sans",system-ui,sans-serif}
+  main{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:24px}
+  .biz{color:var(--muted);margin:0 0 4px;font-size:.95rem}
+  h1{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.55rem;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+  p{margin:0 0 14px}
+  .muted{color:var(--muted)}
+  .box{padding:14px 16px;border-radius:8px;background:var(--soft);margin:0 0 14px}
+  .box.ok{background:#E3F4EA;color:#0B4A2A}
+  .box.err{background:#FBE9E7;color:var(--err)}
+  .box.warn{background:#FFF3D6;color:var(--warn)}
+  .big{font-size:1.15rem;font-weight:600;margin:0}
+  .visit{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 18px;background:var(--bg)}
+  .visit p{margin:0}
+  fieldset{border:0;padding:0;margin:0 0 16px}
+  legend{font-weight:600;padding:0;margin:0 0 6px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;margin:0 0 8px;cursor:pointer}
+  .opt:has(input:checked){border-color:var(--teal);background:#F0F8F7}
+  .opt input{margin-top:6px;accent-color:var(--teal)}
+  .opt small{display:block;color:var(--muted);line-height:1.4}
+  label.f{display:block;font-weight:600;margin:0 0 6px}
+  textarea{width:100%;font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;min-height:96px;resize:vertical;background:var(--white);color:var(--ink)}
+  textarea:focus-visible,.go:focus-visible,.back:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  .count{font-size:.85rem;color:var(--muted);text-align:right;margin:4px 0 14px}
+  .chk{display:flex;gap:10px;align-items:flex-start;margin:0 0 18px}
+  .chk input{margin-top:6px;accent-color:var(--teal)}
+  .go{width:100%;padding:14px 16px;border:0;border-radius:8px;background:var(--teal);color:var(--white);font:inherit;font-weight:600;cursor:pointer}
+  .go:hover{background:var(--teal-d)}
+  .go.danger{background:#9B2C1D}
+  .go.danger:hover{background:#7F2316}
+  .go[disabled]{opacity:.55;cursor:not-allowed}
+  .back{text-align:center;margin:14px 0 0;font-size:.95rem}
+  a{color:var(--teal-d)}
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="card" aria-live="polite">
+    <p class="muted">Loading the visit…</p>
+  </div>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const card = $('card');
+  const params = new URLSearchParams(location.search);
+  const L = (params.get('l') || '').trim(), T = (params.get('t') || '').trim();
+  const BASE = String(window.N8N_BASE || '').replace(/\/+$/, '');
+  const MAX = 300;
+
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') n.className = v; else n.setAttribute(k, v); }
+    for (const kid of kids) n.append(kid);
+    return n;
+  }
+  function view(...nodes) { card.replaceChildren(...nodes); }
+  function message(title, text, kind) { view(el('h1', {}, title), el('div', { class: 'box ' + (kind || '') }, text)); }
+  const firstName = n => String(n || '').trim().split(/\s+/)[0] || 'the customer';
+
+  async function load() {
+    if (!BASE) return message('Not live yet', 'This page is not live yet.', '');
+    if (!/^[0-9a-f-]{36}$/i.test(L) || !/^[0-9a-f]{32}$/i.test(T)) return message('This link is not valid', 'Please use the button in the most recent email about this enquiry.', 'err');
+    let r, j;
+    try {
+      r = await fetch(BASE + '/webhook/visit?l=' + encodeURIComponent(L) + '&t=' + encodeURIComponent(T));
+      j = await r.json();
+    } catch (e) {
+      return message('Could not load the visit', 'Please check your connection and reload this page.', 'err');
+    }
+    if (r.status === 404 || j.result === 'bad_link' || j.result === 'not_found') return message('This link is not valid', 'Please use the button in the most recent email about this enquiry.', 'err');
+    if (j.result === 'no_visit') return message('No visit to change', 'There is no booked visit for ' + (j.customer_name || 'this customer') + ' right now. It may already have been cancelled or moved.', '');
+    if (!j.ok) return message('Something went wrong', 'Please try again in a moment.', 'err');
+    if (!j.can_change) {
+      if (j.why_not === 'past') return message('This visit has passed', 'The visit with ' + j.customer_name + ' (' + j.visit.label + ') is in the past, so it cannot be cancelled here.', '');
+      return message('Not confirmed yet', 'This visit has not been confirmed. To turn it down, use Decline on the enquiry page from your email.', '');
+    }
+    render(j);
+  }
+
+  function render(j) {
+    const first = firstName(j.customer_name);
+    const parts = [el('p', { class: 'biz' }, j.business_name), el('h1', {}, 'Cancel or move this visit')];
+    const visit = el('div', { class: 'visit' },
+      el('p', { class: 'big' }, j.visit.label + ' – ' + j.visit.end_label),
+      el('p', { class: 'muted' }, j.customer_name + (j.address ? ' · ' + j.address : '')));
+    parts.push(visit);
+    if (!j.customer_notified) {
+      parts.push(el('div', { class: 'box warn' }, first + ' did not tick the contact-consent box, so no email will be sent to them. You will need to contact them yourself.'));
+    }
+
+    const rMove = el('input', { type: 'radio', name: 'action', value: 'reschedule', checked: '' });
+    const rCancel = el('input', { type: 'radio', name: 'action', value: 'cancel' });
+    parts.push(el('fieldset', {}, el('legend', {}, 'What should happen?'),
+      el('label', { class: 'opt' }, rMove, el('span', {}, 'Ask ' + first + ' to choose another time', el('small', {}, 'They get an email with a link to your open times.'))),
+      el('label', { class: 'opt' }, rCancel, el('span', {}, 'Just cancel', el('small', {}, 'They are told the visit is cancelled.')))));
+
+    const ta = el('textarea', { id: 'reason', maxlength: String(MAX), 'aria-describedby': 'count', placeholder: 'For example: I am off sick that day, sorry.' });
+    const count = el('div', { class: 'count', id: 'count' }, '0 / ' + MAX);
+    ta.addEventListener('input', () => { count.textContent = ta.value.length + ' / ' + MAX; });
+    parts.push(el('label', { class: 'f', for: 'reason' }, 'Reason (optional)' + (j.customer_notified ? ', shown to ' + first : '')), ta, count);
+
+    const reopen = el('input', { type: 'checkbox', id: 'reopen' });
+    parts.push(el('label', { class: 'chk' }, reopen, el('span', {}, 'Make this time available again', el('small', { class: 'muted', style: 'display:block;line-height:1.4' }, 'Tick this if the customer asked to cancel. Leave it empty if you cannot make that time.'))));
+
+    const go = el('button', { type: 'button', class: 'go danger' }, 'Move visit');
+    const sync = () => { go.textContent = rMove.checked ? 'Move visit and email ' + first : 'Cancel visit'; if (!j.customer_notified) go.textContent = rMove.checked ? 'Move visit' : 'Cancel visit'; };
+    rMove.addEventListener('change', sync); rCancel.addEventListener('change', sync); sync();
+    go.addEventListener('click', () => submit(j, go, rMove.checked ? 'reschedule' : 'cancel', ta.value, reopen.checked));
+    parts.push(go, el('div', { id: 'status', role: 'alert', style: 'margin-top:12px' }), el('p', { class: 'muted back' }, 'Nothing changes until you press the button. To keep the visit, just close this page.'));
+    view(...parts);
+  }
+
+  async function submit(j, go, action, reason, reopen) {
+    const first = firstName(j.customer_name);
+    const status = $('status');
+    status.replaceChildren();
+    if (reason.length > MAX) { status.append(el('div', { class: 'box err' }, 'Please keep the reason under ' + MAX + ' characters.')); return; }
+    const q = action === 'reschedule' ? 'Move this visit? ' + (j.customer_notified ? first + ' will be emailed.' : '') : 'Cancel this visit? ' + (j.customer_notified ? first + ' will be emailed.' : '');
+    if (!window.confirm(q.trim())) return;
+    go.disabled = true; const label = go.textContent; go.textContent = 'Sending…';
+    try {
+      const r = await fetch(BASE + '/webhook/visit-change', { method: 'POST',
+        body: new URLSearchParams({ payload: JSON.stringify({ l: L, t: T, action, reason: reason.trim(), reopen }) }) });
+      const d = await r.json().catch(() => ({}));
+      if (d.ok && (d.result === 'cancelled' || d.result === 'rescheduled')) return done(j, d, reason.trim());
+      if (d.result === 'no_visit') return message('Already changed', 'This visit was already cancelled or moved. Nothing more was sent.', 'ok');
+      if (d.result === 'past') return message('This visit has passed', 'It is in the past, so it cannot be changed.', '');
+      if (d.result === 'not_confirmed') return message('Not confirmed yet', 'Use Decline on the enquiry page to turn down a visit you have not confirmed.', '');
+      if (d.result === 'invalid') { status.append(el('div', { class: 'box err' }, 'The reason is too long. Please shorten it to ' + MAX + ' characters.')); }
+      else if (d.result === 'not_found' || d.result === 'bad_request') return message('This link is not valid', 'Please use the button in the most recent email about this enquiry.', 'err');
+      else status.append(el('div', { class: 'box err' }, 'Something went wrong. Nothing was changed. Please try again in a moment.'));
+    } catch (e) {
+      status.append(el('div', { class: 'box err' }, 'Could not reach the server. Please check your connection and try again. If you are unsure whether it went through, reload this page.'));
+    }
+    go.disabled = false; go.textContent = label;
+  }
+
+  function done(j, d, reason) {
+    const first = firstName(j.customer_name);
+    const moved = d.result === 'rescheduled';
+    const parts = [el('p', { class: 'biz' }, j.business_name), el('h1', {}, moved ? 'Visit moved' : 'Visit cancelled'),
+      el('div', { class: 'box ok' }, el('p', { class: 'big' }, d.slot_label), el('p', {}, d.time_reopened ? 'That time is open again for other customers.' : 'That time was removed from your list.'))];
+    if (d.customer_emailed === true) {
+      parts.push(el('p', {}, first + ' was emailed' + (moved ? ' with a link to choose a new time' : '') + '.'));
+      if (reason) parts.push(el('p', { class: 'muted' }, 'Your reason was included: “' + reason + '”'));
+    } else {
+      const c = d.customer || {};
+      const how = [];
+      if (c.email) how.push(el('a', { href: 'mailto:' + c.email }, c.email));
+      if (c.phone) { if (how.length) how.push(' · '); how.push(el('a', { href: 'tel:' + c.phone }, c.phone)); }
+      const why = d.customer_emailed === false ? 'We could not send the email to ' + first + '.' : first + ' did not tick the contact-consent box, so no email was sent.';
+      parts.push(el('div', { class: 'box warn' }, el('p', {}, why + ' Please contact them yourself' + (how.length ? ':' : '.')), el('p', { style: 'margin:0' }, ...how)));
+    }
+    if (d.owner_copy_sent === true) parts.push(el('p', { class: 'muted' }, 'You were also emailed a copy for your records.'));
+    view(...parts);
+  }
+  load();
+</script>
+</body>
+</html>

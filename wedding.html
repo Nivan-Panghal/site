@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>A question for wedding venues and planners – Nivan</title>
+<meta name="description" content="A one-person freelancer asks wedding venues and planners whether faster replies to couples' enquiries would be useful. One tap, no details needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F8F9;--ink:#14232B;--muted:#4B5F68;--teal:#0F766E;--teal-d:#0B5A54;--line:#D5DEE2;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 22px}
+h1,h2{font-family:"Bricolage Grotesque","Public Sans",sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(1.9rem,5vw,2.7rem);letter-spacing:-.02em}
+h2{font-size:1.45rem;margin-bottom:12px}
+p{margin:0 0 14px}
+a{color:var(--teal-d)}
+header{padding:20px 0;border-bottom:1px solid var(--line)}
+.name{font-weight:600}
+.hero{padding:48px 0 28px}
+.lead{font-size:1.12rem;color:var(--muted);margin:16px 0 0}
+section{padding:34px 0;border-top:1px solid var(--line)}
+ul{padding-left:20px;margin:0}
+li{margin-bottom:10px}
+.poll{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:24px;margin-top:8px}
+.poll h2{margin-bottom:6px}
+.sub{color:var(--muted);font-size:.95rem;margin-bottom:18px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;padding:13px 22px;border-radius:6px;border:2px solid var(--teal);cursor:pointer;background:var(--white);color:var(--teal-d);min-width:120px}
+button.yes{background:var(--teal);color:var(--white)}
+button:hover{background:var(--teal-d);color:var(--white);border-color:var(--teal-d)}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+button:disabled{opacity:.6;cursor:default}
+#thanks{display:none}
+.err{color:#9B2C2C;font-size:.95rem;margin-top:12px;display:none}
+.small{font-size:.92rem;color:var(--muted)}
+footer{padding:26px 0 48px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="name">Nivan</span></div></header>
+
+<main class="wrap">
+<div class="hero">
+<h1>Would it help if every couple who enquires heard back within minutes?</h1>
+<p class="lead">I’m a one-person software freelancer. I have no customers yet, and I would rather ask venues and planners what is actually useful than guess.</p>
+</div>
+
+<div class="poll" id="poll">
+<div id="ask">
+<h2>Would you want something like this?</h2>
+<p class="sub">Tap one. I do not ask for your name, email or phone number. I only record which button was tapped.</p>
+<div class="btns">
+<button class="yes" data-choice="yes">Yes</button>
+<button data-choice="maybe">Maybe</button>
+<button data-choice="no">No</button>
+</div>
+<p class="err" id="err">Sorry, that did not go through. Please try once more, or email me at <a href="mailto:nivanpanghal@gmail.com">nivanpanghal@gmail.com</a>.</p>
+</div>
+<div id="thanks">
+<h2>Thank you.</h2>
+<p id="thanksText"></p>
+</div>
+</div>
+
+<section>
+<h2>What I have in mind</h2>
+<p>Couples often ask several venues or planners at once, and many choose whoever answers first. When a couple fills in the enquiry form on your website:</p>
+<ul>
+<li>You get an email within a minute with their names, contact details and message.</li>
+<li>They straight away get a message saying you received their enquiry, so they know they have not been forgotten.</li>
+<li>If nobody has replied after a while, you get a reminder.</li>
+<li>Once a week you get a short summary: how many enquiries came in, how fast you replied, and who is still waiting.</li>
+</ul>
+<p class="small" style="margin-top:14px">That much is built and working. I could also let couples pick a time for a tour or a call, and remind you to follow up with couples who have gone quiet after a visit. I would build those with you, based on what you tell me.</p>
+</section>
+
+<section>
+<h2>Three questions I would really like answered</h2>
+<ul>
+<li>When a couple sends an enquiry on your website, how do you find out, and how long does it usually take you to reply?</li>
+<li>Have you ever lost a booking because you replied too late?</li>
+<li>After a tour, how do you remember to follow up with couples who have not decided yet?</li>
+</ul>
+<p style="margin-top:14px">If you would rather write than tap, email me at <a href="mailto:nivanpanghal@gmail.com?subject=Wedding%20question">nivanpanghal@gmail.com</a>. I read and answer every message myself.</p>
+</section>
+
+<section>
+<h2>What I will and will not do</h2>
+<ul>
+<li>I will not charge you anything for a first trial. Trying it is free for two weeks, and you decide after that.</li>
+<li>I will not contact your couples except with the confirmation message you approve.</li>
+<li>I will not sell or share your information.</li>
+<li>If this is not useful to you, tell me. I will not write again.</li>
+</ul>
+</section>
+</main>
+
+<footer><div class="wrap">Nivan · Independent software freelancer · <a href="https://automation.kurso.in">automation.kurso.in</a></div></footer>
+
+<script>
+(function(){
+  // The anon (publishable) key is meant to be public. NEVER put the service_role key here.
+  var SUPABASE_URL = 'https://qiadkykkbapupehsfmhf.supabase.co';
+  var SUPABASE_ANON_KEY = 'sb_publishable_7ztjB0XLP5kKqIsXvpHzyQ_dlgVkejk';
+  var PAGE = 'wedding';
+  var texts = {
+    yes: 'That is great to hear. If you would like to try it, email me at nivanpanghal@gmail.com with the website address of your enquiry form, and I will set it up for you free for two weeks.',
+    maybe: 'Fair enough. If you have a question, or want to see how it would look for your business, email me at nivanpanghal@gmail.com. No pressure at all.',
+    no: 'Thank you for telling me. That helps. I will not bother you again.'
+  };
+  var buttons = document.querySelectorAll('button[data-choice]');
+  function done(choice){
+    document.getElementById('ask').style.display = 'none';
+    document.getElementById('thanksText').textContent = texts[choice];
+    document.getElementById('thanks').style.display = 'block';
+    try { localStorage.setItem('wedding_voted', choice); } catch(e){}
+  }
+  try { var prev = localStorage.getItem('wedding_voted'); if (prev && texts[prev]) { done(prev); } } catch(e){}
+  buttons.forEach(function(b){
+    b.addEventListener('click', function(){
+      var choice = b.getAttribute('data-choice');
+      buttons.forEach(function(x){ x.disabled = true; });
+      document.getElementById('err').style.display = 'none';
+      fetch(SUPABASE_URL + '/rest/v1/poll_votes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY, 'Prefer': 'return=minimal' },
+        body: JSON.stringify({ page: PAGE, choice: choice })
+      }).then(function(r){
+        if (!r.ok) { throw new Error('bad status ' + r.status); }
+        done(choice);
+      }).catch(function(){
+        document.getElementById('err').style.display = 'block';
+        buttons.forEach(function(x){ x.disabled = false; });
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Your estimate times</title>
+<title>Your times</title>
 <script src="config.js"></script>
 <!--
-  Owner page: add and remove the times you can do free estimate visits.
+  Owner page: add and remove the times customers can book.
   Private link per business:  slots.html?c=<client id>&t=<owner token>   (keep it private; do not forward it)
   Talks to n8n (N8N_BASE in config.js): GET /webhook/slots and POST /webhook/slots-save.
 -->
@@ -107,7 +107,7 @@
 
     <div class="card">
       <h2>Your times</h2>
-      <p class="muted small">Requested and confirmed visits can't be removed here. Handle those from your email.</p>
+      <p class="muted small">Requested and confirmed times can't be removed here. Handle those from your email.</p>
       <div id="list"></div>
     </div>
   </div>
@@ -189,8 +189,8 @@
     if (res.status === 404 || res.status === 400) return head('This link is not valid', 'Please use the link from your welcome email.', 'err');
     if (!res.j.ok) return head('Something went wrong', 'Please try again in a moment.', 'err');
     STATE = res.j;
-    $('head').replaceChildren(el('p', { class: 'biz' }, STATE.business_name), el('h1', {}, 'Your estimate times'),
-      el('p', { class: 'muted' }, 'Add the times you can visit customers for a free estimate. They pick one, and you confirm it from your email.'));
+    $('head').replaceChildren(el('p', { class: 'biz' }, STATE.business_name), el('h1', {}, 'Your times'),
+      el('p', { class: 'muted' }, 'Add the times you can do a ' + (STATE.appt_label || 'appointment') + '. Customers pick one, and you confirm it from your email.' + (STATE.tz_abbr ? ' Times are in ' + STATE.tz_abbr + '.' : '')));
     $('tz').textContent = STATE.timezone;
     $('app').hidden = false;
     if (!$('from').value) { $('from').value = STATE.today; $('from').min = STATE.today; $('len').value = String(STATE.default_minutes); }

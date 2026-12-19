@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Dashboard</title>
+<script src="config.js"></script>
+<!--
+  Owner page: today's and upcoming appointments, and every lead with its status.
+  Opened from the welcome / morning email:  dashboard.html?c=<client id>&t=<private owner token>
+  It talks to n8n (N8N_BASE in config.js): GET /webhook/dashboard.  Read-only: to change a status or
+  confirm a time, open the lead (the "Open" buttons go to the lead page).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#F6F8F9;--ink:#14232B;--muted:#4B5F68;--teal:#0F766E;--teal-d:#0B5A54;--line:#D5DEE2;--soft:#E7EFF1;--white:#fff;--err:#8A1F11}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif}
+  header.top{background:linear-gradient(135deg,#0F766E 0%,#0E7490 100%);color:#fff;padding:22px 16px 26px}
+  header.top .in,main{max-width:760px;margin:0 auto}
+  header.top p{margin:0;opacity:.85;font-size:.92rem}
+  header.top h1{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.6rem;line-height:1.15;margin:2px 0 0;letter-spacing:-.01em}
+  main{padding:0 16px 56px}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:-16px 0 8px}
+  .stat{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.5rem;line-height:1.1}
+  .stat span{font-size:.74rem;color:var(--muted)}
+  .stat.new b{color:#B45309}.stat.contacted b{color:#1D4ED8}.stat.booked b{color:var(--teal)}.stat.converted b{color:#15803D}.stat.lost b{color:#6B7280}
+  @media (max-width:520px){.stats{grid-template-columns:repeat(3,1fr)}}
+  h2{font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:26px 0 8px;display:flex;align-items:center;gap:8px}
+  h2 .n{background:var(--soft);color:var(--ink);border-radius:999px;padding:0 9px;font-size:.78rem;letter-spacing:0}
+  .item{background:var(--white);border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:10px;padding:12px 14px;margin:0 0 8px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .item.wait{border-left-color:#D97706}.item.done{border-left-color:#16A34A}.item.next{border-left-color:#0E7490}
+  .item .when{font-weight:700}
+  .item .who{margin:0}
+  .item .sub{color:var(--muted);font-size:.92rem;margin:2px 0 0;word-break:break-word}
+  .item a.open,.lead a.open{flex:none;font-weight:600;font-size:.9rem;color:var(--teal-d);text-decoration:none;border:1.5px solid var(--teal);border-radius:8px;padding:8px 12px;white-space:nowrap}
+  .item a.open:hover,.lead a.open:hover{background:var(--soft)}
+  .pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:.76rem;font-weight:700;border:1px solid}
+  .p-new{background:#FFFBEB;color:#92400E;border-color:#D97706}.p-contacted{background:#EFF6FF;color:#1E3A8A;border-color:#2563EB}
+  .p-booked{background:#F0FDFA;color:#134E4A;border-color:#0F766E}.p-converted{background:#F0FDF4;color:#166534;border-color:#16A34A}.p-lost{background:#F3F4F6;color:#4B5563;border-color:#9CA3AF}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .chip{font:inherit;font-size:.86rem;font-weight:600;border:1.5px solid var(--line);background:var(--white);color:var(--ink);border-radius:999px;padding:6px 13px;cursor:pointer;min-height:36px}
+  .chip[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  input.search{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;background:var(--white)}
+  .lead{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 8px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .lead .name{font-weight:600;margin:0}
+  .lead .sub{color:var(--muted);font-size:.9rem;margin:2px 0 0;word-break:break-word}
+  .empty{color:var(--muted);background:var(--white);border:1px dashed var(--line);border-radius:10px;padding:16px;text-align:center}
+  .msg{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:22px;margin-top:22px}
+  .msg.err{background:#FBE9E7;color:var(--err);border-color:#F3C5BE}
+  .foot{color:var(--muted);font-size:.85rem;margin-top:26px}
+  .foot a{color:var(--teal-d)}
+  a:focus-visible,.chip:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><p id="biz">&nbsp;</p><h1 id="title">Your dashboard</h1></div></header>
+<main id="main"><div class="msg" id="loading">Loading your dashboard…</div></main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const C = (params.get('c') || '').trim(), T = (params.get('t') || '').trim();
+  const BASE = String(window.N8N_BASE || '').replace(/\/+$/, '');
+  const main = $('main');
+
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') n.className = v; else n.setAttribute(k, v); }
+    for (const kid of kids) if (kid !== null && kid !== undefined) n.append(kid);
+    return n;
+  }
+  const STATUS = { new: 'New', contacted: 'Contacted', qualified: 'Contacted', booked: 'Appointment set', converted: 'Won', lost: 'Lost' };
+  const pill = s => el('span', { class: 'pill p-' + (s === 'qualified' ? 'contacted' : s) }, STATUS[s] || s);
+  const leadUrl = (id, tok) => BASE + '/webhook/lead?id=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(tok);
+  const dayOf = s => String(s.label || '').split(' at ')[0];
+  const timeOf = s => (String(s.label || '').split(' at ')[1] || s.label) + ' – ' + s.end_label;
+  const ago = iso => {
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60); if (h < 24) return h + ' h ago';
+    const d = Math.round(h / 24); return d + (d === 1 ? ' day ago' : ' days ago');
+  };
+  function showMsg(title, text, err) {
+    main.replaceChildren(el('div', { class: 'msg' + (err ? ' err' : '') }, el('strong', {}, title), el('div', {}, text)));
+  }
+
+  async function load() {
+    if (!BASE) return showMsg('Not live yet', 'This page is not live yet.', false);
+    if (!/^[0-9a-f-]{36}$/i.test(C) || !/^[0-9a-f]{32}$/i.test(T)) return showMsg('This link is not valid', 'Please use the link in your latest email from us.', true);
+    let r, j;
+    try { r = await fetch(BASE + '/webhook/dashboard?c=' + encodeURIComponent(C) + '&t=' + encodeURIComponent(T)); j = await r.json(); }
+    catch (e) { return showMsg('Could not load your dashboard', 'Please check your connection and reload this page.', true); }
+    if (r.status === 404 || j.result === 'bad_link' || j.result === 'not_found') return showMsg('This link is not valid', 'Please use the link in your latest email from us.', true);
+    if (!j.ok) return showMsg('Something went wrong', 'Please try again in a moment.', true);
+    render(j);
+  }
+
+  function apptItem(a, cls, btn) {
+    const sub = [a.lead_address, a.phone].filter(Boolean).join('  ·  ');
+    return el('div', { class: 'item ' + cls },
+      el('div', {}, el('p', { class: 'who' }, el('span', { class: 'when' }, (cls === 'next' ? dayOf(a) + ', ' : '') + timeOf(a)), '  ' + a.lead_name),
+        sub ? el('p', { class: 'sub' }, sub) : null),
+      el('a', { class: 'open', href: leadUrl(a.lead_id, a.action_token) }, btn));
+  }
+  function section(title, arr, build, emptyText) {
+    const h = el('h2', {}, title, arr.length ? el('span', { class: 'n' }, String(arr.length)) : null);
+    if (!arr.length) return [h, el('div', { class: 'empty' }, emptyText)];
+    return [h, ...arr.map(build)];
+  }
+
+  function render(j) {
+    $('biz').textContent = j.business_name; document.title = j.business_name + ' - dashboard';
+    $('title').textContent = 'Your dashboard';
+    const c = j.counts;
+    const stat = (k, label) => el('div', { class: 'stat ' + k }, el('b', {}, String(c[k] || 0)), el('span', {}, label));
+    const confirmed = j.appointments.filter(a => a.status === 'confirmed');
+    const today = confirmed.filter(a => a.local_date === j.today);
+    const upcoming = confirmed.filter(a => a.local_date > j.today);
+    const waiting = j.appointments.filter(a => a.status === 'requested');
+    const nodes = [el('div', { class: 'stats' }, stat('new', 'New'), stat('contacted', 'Contacted'), stat('booked', 'Appt set'), stat('converted', 'Won'), stat('lost', 'Lost'))];
+    if (j.open_slots === 0) nodes.push(el('div', { class: 'msg', style: 'margin:10px 0 0' }, 'You have no open times, so new customers cannot book. ', el('a', { href: 'slots.html?c=' + encodeURIComponent(C) + '&t=' + encodeURIComponent(T) }, 'Add times')));
+    if (waiting.length) nodes.push(...section('Waiting for your answer', waiting, a => apptItem(a, 'wait', 'Review'), ''));
+    if (j.needs_outcome.length) nodes.push(...section('Did it happen? Mark the outcome', j.needs_outcome, a => apptItem(a, 'done', 'Mark'), ''));
+    nodes.push(...section('Today' + (j.tz_abbr ? ' (' + j.tz_abbr + ')' : ''), today, a => apptItem(a, '', 'Open'), 'Nothing booked for today.'));
+    nodes.push(...section('Coming up', upcoming, a => apptItem(a, 'next', 'Open'), 'Nothing booked after today.'));
+
+    // all leads, with a status filter and a name/email search
+    let filter = 'all', q = '';
+    const list = el('div', {});
+    const draw = () => {
+      const rows = j.leads.filter(l => (filter === 'all' || (filter === 'contacted' ? ['contacted', 'qualified'].includes(l.status) : l.status === filter))
+        && (!q || (l.name + ' ' + l.email + ' ' + (l.phone || '')).toLowerCase().includes(q)));
+      list.replaceChildren(...(rows.length ? rows.map(l => el('div', { class: 'lead' },
+        el('div', {}, el('p', { class: 'name' }, l.name + '  ', pill(l.status)),
+          el('p', { class: 'sub' }, [ago(l.created_at), l.phone || l.email, l.message].filter(Boolean).join('  ·  '))),
+        el('a', { class: 'open', href: leadUrl(l.lead_id, l.action_token) }, 'Open'))) : [el('div', { class: 'empty' }, 'No leads match.')]));
+    };
+    const chips = el('div', { class: 'tools' });
+    for (const [k, label] of [['all', 'All'], ['new', 'New'], ['contacted', 'Contacted'], ['booked', 'Appointment set'], ['converted', 'Won'], ['lost', 'Lost']]) {
+      const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(k === 'all') }, label);
+      b.addEventListener('click', () => { filter = k; chips.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
+      chips.append(b);
+    }
+    const search = el('input', { class: 'search', type: 'search', placeholder: 'Search name, email or phone', 'aria-label': 'Search leads' });
+    search.addEventListener('input', () => { q = search.value.trim().toLowerCase(); draw(); });
+    nodes.push(el('h2', {}, 'All leads', el('span', { class: 'n' }, String(c.total || 0))), chips, search, list);
+    nodes.push(el('p', { class: 'foot' }, 'Showing your most recent 80 leads. This page only shows information: open a lead to change its status or confirm a time. ',
+      el('a', { href: 'slots.html?c=' + encodeURIComponent(C) + '&t=' + encodeURIComponent(T) }, 'Edit my times')));
+    main.replaceChildren(...nodes); draw();
+  }
+  load();
+</script>
+</body>
+</html>

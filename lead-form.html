@@ -10,7 +10,10 @@
   ONE FILE FOR EVERY CLIENT.
   The n8n address lives in config.js (N8N_BASE). Per client, link to it like:
     General enquiry form:  https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name
-    Estimate request form: https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name&f=estimate
+    Booking form (customer then picks a time): https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name&f=book&w=estimate+visit&addr=1
+      f=book   customer picks one of the owner's times after sending the form
+      w=...    what the appointment is called (estimate visit, consultation, tour...)
+      addr=1   also ask for an address and ZIP code (use for visits at the customer's place); addr=0 for everything else
   To embed in the client's own site:
     <iframe src="...that link..." style="width:100%;height:820px;border:0" title="Contact form"></iframe>
 -->
@@ -66,32 +69,11 @@
       <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="50">
 
       <div class="est">
-        <label for="address">Property address <small>(street and city)</small></label>
+        <label for="address">Address <small>(street and city)</small></label>
         <input id="address" name="address" type="text" autocomplete="street-address" maxlength="300">
 
-        <div class="row">
-          <div>
-            <label for="zip">ZIP code</label>
-            <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="12">
-          </div>
-          <div>
-            <label for="job">What needs painting?</label>
-            <select id="job" name="job">
-              <option value="interior">Inside</option>
-              <option value="exterior">Outside</option>
-              <option value="both">Inside and outside</option>
-              <option value="other">Something else</option>
-            </select>
-          </div>
-        </div>
-
-        <label for="timeline">When would you like it done?</label>
-        <select id="timeline" name="timeline">
-          <option>As soon as possible</option>
-          <option>Within 2 weeks</option>
-          <option>Within a month</option>
-          <option>Just planning, no rush</option>
-        </select>
+        <label for="zip">ZIP code</label>
+        <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="12">
       </div>
 
       <label for="message"><span id="msglabel">How can we help?</span></label>
@@ -107,7 +89,7 @@
     <div id="done" class="done" role="status">
       <h2>Thank you</h2>
       <p id="donemsg">We have received your enquiry and will be in touch shortly.</p>
-      <a id="pickbtn" class="cta" href="#" style="display:none">Choose a time for the visit</a>
+      <a id="pickbtn" class="cta" href="#" style="display:none">Choose a time</a>
     </div>
   </div>
 </main>
@@ -116,23 +98,24 @@
   const params = new URLSearchParams(location.search);
   const KEY = (params.get('key') || '').trim();
   const BIZ = (params.get('b') || '').trim().slice(0, 80);
-  const EST = params.get('f') === 'estimate';
+  const EST = ['book', 'estimate'].includes(params.get('f'));
+  const ADDR = EST && (params.get('addr') === '1' || (params.get('f') === 'estimate' && params.get('addr') === null));
+  const WHAT = (params.get('w') || '').replace(/[^A-Za-z0-9 \/&-]/g, '').trim().slice(0, 40).toLowerCase() || 'appointment';
   const BASE = String(window.N8N_BASE || '').replace(/\/+$/, '');
   const ENDPOINT = BASE ? BASE + (EST ? '/webhook/estimate-intake' : '/webhook/lead-intake') : '';
 
   const $ = id => document.getElementById(id);
   const f = $('f'), go = $('go'), err = $('err');
   const show = t => { err.textContent = t; err.className = 'msg err'; };
-  const label = EST ? 'Request free estimate' : 'Send enquiry';
+  const label = EST ? 'Continue' : 'Send enquiry';
 
-  if (BIZ) { document.title = BIZ; $('title').textContent = (EST ? 'Free estimate from ' : 'Contact ') + BIZ; }
+  if (BIZ) { document.title = BIZ; $('title').textContent = (EST ? 'Book with ' : 'Contact ') + BIZ; }
   if (EST) {
-    document.querySelector('.est').style.display = 'block';
-    $('address').required = true; $('zip').required = true;
-    if (!BIZ) $('title').textContent = 'Request a free estimate';
-    $('lead').textContent = 'Tell us about the job. You can pick a time for a free estimate visit right after.';
+    if (!BIZ) $('title').textContent = 'Book a ' + WHAT;
+    if (ADDR) { document.querySelector('.est').style.display = 'block'; $('address').required = true; $('zip').required = true; }
+    $('lead').textContent = 'Tell us a little about what you need. Next you can pick a time for your ' + WHAT + '.';
     $('msglabel').innerHTML = 'Anything we should know? <small>(optional)</small>';
-    $('consenttext').textContent = 'I agree to be contacted about my estimate request.';
+    $('consenttext').textContent = 'I agree to be contacted about my request.';
     go.textContent = label;
   } else {
     $('message').required = true;
@@ -148,9 +131,9 @@
     const data = {
       key: KEY, name: f.name.value, email: f.email.value, phone: f.phone.value,
       message: f.message.value, consent_to_contact: 'true', _hp: f._hp.value,
-      source: EST ? 'estimate_form' : 'hosted_form'
+      source: EST ? 'booking_form' : 'hosted_form'
     };
-    if (EST) Object.assign(data, { address: f.address.value, zip: f.zip.value, job_type: f.job.value, timeline: f.timeline.value });
+    if (ADDR) Object.assign(data, { address: f.address.value, zip: f.zip.value });
     try {
       // urlencoded = a "simple" request, so no CORS preflight is needed
       const r = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(data) });
@@ -160,13 +143,13 @@
         if (EST) {
           const who = j.business_name || BIZ || 'We';
           if (j.next === 'pick' && j.pick_url) {
-            $('donemsg').textContent = 'Your request is in. The last step is choosing a time for a free estimate visit.';
+            $('donemsg').textContent = 'Your request is in. The last step is choosing a time for your ' + WHAT + '.';
             const b = $('pickbtn'); b.href = j.pick_url; b.style.display = 'inline-block';
             b.target = '_top';
           } else if (j.next === 'area') {
-            $('donemsg').textContent = who + ' will check whether they cover your address and get back to you.';
+            $('donemsg').textContent = who + ' will look at your request and get back to you.';
           } else if (j.next === 'wait') {
-            $('donemsg').textContent = who + ' has your request and will be in touch shortly to arrange a free estimate visit.';
+            $('donemsg').textContent = who + ' has your request and will be in touch shortly to arrange your ' + WHAT + '.';
           } else {
             $('donemsg').textContent = 'We already have your request and have passed on your message.';
           }

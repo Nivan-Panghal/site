@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Cancel or move a visit</title>
+<title>Cancel or move an appointment</title>
 <script src="config.js"></script>
 <!--
-  Painter page: cancel a confirmed estimate visit, or move it by asking the customer to choose a new time.
+  Owner page: cancel a confirmed appointment, or move it by asking the customer to choose a new time.
   Opened from the "Cancel or reschedule" button on the enquiry page:  visit.html?l=<lead id>&t=<private token>
   It talks to n8n (N8N_BASE in config.js): GET /webhook/visit and POST /webhook/visit-change.
   Nothing changes until the button is pressed and confirmed.
@@ -57,7 +57,7 @@
 <body>
 <main>
   <div class="card" id="card" aria-live="polite">
-    <p class="muted">Loading the visit…</p>
+    <p class="muted">Loading the appointment…</p>
   </div>
 </main>
 
@@ -87,21 +87,21 @@
       r = await fetch(BASE + '/webhook/visit?l=' + encodeURIComponent(L) + '&t=' + encodeURIComponent(T));
       j = await r.json();
     } catch (e) {
-      return message('Could not load the visit', 'Please check your connection and reload this page.', 'err');
+      return message('Could not load the appointment', 'Please check your connection and reload this page.', 'err');
     }
     if (r.status === 404 || j.result === 'bad_link' || j.result === 'not_found') return message('This link is not valid', 'Please use the button in the most recent email about this enquiry.', 'err');
-    if (j.result === 'no_visit') return message('No visit to change', 'There is no booked visit for ' + (j.customer_name || 'this customer') + ' right now. It may already have been cancelled or moved.', '');
+    if (j.result === 'no_visit') return message('No appointment to change', 'There is no booked appointment for ' + (j.customer_name || 'this customer') + ' right now. It may already have been cancelled or moved.', '');
     if (!j.ok) return message('Something went wrong', 'Please try again in a moment.', 'err');
     if (!j.can_change) {
-      if (j.why_not === 'past') return message('This visit has passed', 'The visit with ' + j.customer_name + ' (' + j.visit.label + ') is in the past, so it cannot be cancelled here.', '');
-      return message('Not confirmed yet', 'This visit has not been confirmed. To turn it down, use Decline on the enquiry page from your email.', '');
+      if (j.why_not === 'past') return message('This appointment has passed', 'The appointment with ' + j.customer_name + ' (' + j.visit.label + ') is in the past, so it cannot be cancelled here.', '');
+      return message('Not confirmed yet', 'This appointment has not been confirmed. To turn it down, use Decline on the enquiry page from your email.', '');
     }
     render(j);
   }
 
   function render(j) {
     const first = firstName(j.customer_name);
-    const parts = [el('p', { class: 'biz' }, j.business_name), el('h1', {}, 'Cancel or move this visit')];
+    const parts = [el('p', { class: 'biz' }, j.business_name), el('h1', {}, 'Cancel or move this appointment')];
     const visit = el('div', { class: 'visit' },
       el('p', { class: 'big' }, j.visit.label + ' – ' + j.visit.end_label),
       el('p', { class: 'muted' }, j.customer_name + (j.address ? ' · ' + j.address : '')));
@@ -114,7 +114,7 @@
     const rCancel = el('input', { type: 'radio', name: 'action', value: 'cancel' });
     parts.push(el('fieldset', {}, el('legend', {}, 'What should happen?'),
       el('label', { class: 'opt' }, rMove, el('span', {}, 'Ask ' + first + ' to choose another time', el('small', {}, 'They get an email with a link to your open times.'))),
-      el('label', { class: 'opt' }, rCancel, el('span', {}, 'Just cancel', el('small', {}, 'They are told the visit is cancelled.')))));
+      el('label', { class: 'opt' }, rCancel, el('span', {}, 'Just cancel', el('small', {}, 'They are told the appointment is cancelled.')))));
 
     const ta = el('textarea', { id: 'reason', maxlength: String(MAX), 'aria-describedby': 'count', placeholder: 'For example: I am off sick that day, sorry.' });
     const count = el('div', { class: 'count', id: 'count' }, '0 / ' + MAX);
@@ -124,11 +124,11 @@
     const reopen = el('input', { type: 'checkbox', id: 'reopen' });
     parts.push(el('label', { class: 'chk' }, reopen, el('span', {}, 'Make this time available again', el('small', { class: 'muted', style: 'display:block;line-height:1.4' }, 'Tick this if the customer asked to cancel. Leave it empty if you cannot make that time.'))));
 
-    const go = el('button', { type: 'button', class: 'go danger' }, 'Move visit');
-    const sync = () => { go.textContent = rMove.checked ? 'Move visit and email ' + first : 'Cancel visit'; if (!j.customer_notified) go.textContent = rMove.checked ? 'Move visit' : 'Cancel visit'; };
+    const go = el('button', { type: 'button', class: 'go danger' }, 'Move appointment');
+    const sync = () => { go.textContent = rMove.checked ? 'Move appointment and email ' + first : 'Cancel appointment'; if (!j.customer_notified) go.textContent = rMove.checked ? 'Move appointment' : 'Cancel appointment'; };
     rMove.addEventListener('change', sync); rCancel.addEventListener('change', sync); sync();
     go.addEventListener('click', () => submit(j, go, rMove.checked ? 'reschedule' : 'cancel', ta.value, reopen.checked));
-    parts.push(go, el('div', { id: 'status', role: 'alert', style: 'margin-top:12px' }), el('p', { class: 'muted back' }, 'Nothing changes until you press the button. To keep the visit, just close this page.'));
+    parts.push(go, el('div', { id: 'status', role: 'alert', style: 'margin-top:12px' }), el('p', { class: 'muted back' }, 'Nothing changes until you press the button. To keep the appointment, just close this page.'));
     view(...parts);
   }
 
@@ -137,7 +137,7 @@
     const status = $('status');
     status.replaceChildren();
     if (reason.length > MAX) { status.append(el('div', { class: 'box err' }, 'Please keep the reason under ' + MAX + ' characters.')); return; }
-    const q = action === 'reschedule' ? 'Move this visit? ' + (j.customer_notified ? first + ' will be emailed.' : '') : 'Cancel this visit? ' + (j.customer_notified ? first + ' will be emailed.' : '');
+    const q = action === 'reschedule' ? 'Move this appointment? ' + (j.customer_notified ? first + ' will be emailed.' : '') : 'Cancel this appointment? ' + (j.customer_notified ? first + ' will be emailed.' : '');
     if (!window.confirm(q.trim())) return;
     go.disabled = true; const label = go.textContent; go.textContent = 'Sending…';
     try {
@@ -145,9 +145,9 @@
         body: new URLSearchParams({ payload: JSON.stringify({ l: L, t: T, action, reason: reason.trim(), reopen }) }) });
       const d = await r.json().catch(() => ({}));
       if (d.ok && (d.result === 'cancelled' || d.result === 'rescheduled')) return done(j, d, reason.trim());
-      if (d.result === 'no_visit') return message('Already changed', 'This visit was already cancelled or moved. Nothing more was sent.', 'ok');
-      if (d.result === 'past') return message('This visit has passed', 'It is in the past, so it cannot be changed.', '');
-      if (d.result === 'not_confirmed') return message('Not confirmed yet', 'Use Decline on the enquiry page to turn down a visit you have not confirmed.', '');
+      if (d.result === 'no_visit') return message('Already changed', 'This appointment was already cancelled or moved. Nothing more was sent.', 'ok');
+      if (d.result === 'past') return message('This appointment has passed', 'It is in the past, so it cannot be changed.', '');
+      if (d.result === 'not_confirmed') return message('Not confirmed yet', 'Use Decline on the enquiry page to turn down a request you have not confirmed.', '');
       if (d.result === 'invalid') { status.append(el('div', { class: 'box err' }, 'The reason is too long. Please shorten it to ' + MAX + ' characters.')); }
       else if (d.result === 'not_found' || d.result === 'bad_request') return message('This link is not valid', 'Please use the button in the most recent email about this enquiry.', 'err');
       else status.append(el('div', { class: 'box err' }, 'Something went wrong. Nothing was changed. Please try again in a moment.'));
@@ -160,7 +160,7 @@
   function done(j, d, reason) {
     const first = firstName(j.customer_name);
     const moved = d.result === 'rescheduled';
-    const parts = [el('p', { class: 'biz' }, j.business_name), el('h1', {}, moved ? 'Visit moved' : 'Visit cancelled'),
+    const parts = [el('p', { class: 'biz' }, j.business_name), el('h1', {}, moved ? 'Appointment moved' : 'Appointment cancelled'),
       el('div', { class: 'box ok' }, el('p', { class: 'big' }, d.slot_label), el('p', {}, d.time_reopened ? 'That time is open again for other customers.' : 'That time was removed from your list.'))];
     if (d.customer_emailed === true) {
       parts.push(el('p', {}, first + ' was emailed' + (moved ? ' with a link to choose a new time' : '') + '.'));

@@ -8,9 +8,9 @@
 <title>Choose a time</title>
 <script src="config.js"></script>
 <!--
-  Customer page: choose a time for a free estimate visit.
+  Customer page: choose a time, or cancel the time you already have.
   Opened from the email link:  pick.html?l=<lead id>&t=<private token>
-  It talks to n8n (N8N_BASE in config.js): GET /webhook/offer and POST /webhook/pick.
+  It talks to n8n (N8N_BASE in config.js): GET /webhook/offer, POST /webhook/pick and POST /webhook/my-cancel.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +38,9 @@
   .box.ok{background:#E3F4EA;color:#0B4A2A}
   .box.err{background:#FBE9E7;color:var(--err)}
   .big{font-size:1.15rem;font-weight:600;margin:0}
+  .quiet{font:inherit;color:var(--err);background:none;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;cursor:pointer;min-height:44px;margin-top:6px}
+  .quiet:hover{background:#FBE9E7;border-color:var(--err)}
+  .quiet[disabled]{opacity:.55;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -84,33 +87,60 @@
     if (j.result === 'out_of_area') {
       const b = (j.client && j.client.business_name) || 'The business';
       return view(el('p', { class: 'biz' }, b), el('h1', {}, 'Thanks for your request'),
-        el('p', {}, b + ' is checking whether they cover your address and will get back to you by email.'));
+        el('p', {}, b + ' will look at your request and get back to you by email.'));
     }
     if (!j.ok) return message('Something went wrong', 'Please try again in a moment.', 'err');
     render(j);
   }
 
+  function cancelBox(what, confirmed, biz) {
+    const btn = el('button', { type: 'button', class: 'quiet' }, confirmed ? 'Cancel this ' + what : 'Withdraw my request');
+    const status = el('div', { role: 'alert', style: 'margin-top:8px' });
+    btn.addEventListener('click', async () => {
+      if (!window.confirm(confirmed ? 'Cancel your ' + what + ' with ' + biz + '?' : 'Withdraw your request?')) return;
+      btn.disabled = true; btn.textContent = 'Cancelling…'; status.replaceChildren();
+      try {
+        const r = await fetch(BASE + '/webhook/my-cancel', { method: 'POST', body: new URLSearchParams({ payload: JSON.stringify({ l: L, t: T }) }) });
+        const j = await r.json().catch(() => ({}));
+        if (j.result === 'cancelled' || j.result === 'no_visit') {
+          const again = el('button', { type: 'button', class: 'go' }, 'Choose another time');
+          again.addEventListener('click', () => { card.replaceChildren(el('p', { class: 'muted' }, 'Loading your times…')); load(); });
+          return view(el('p', { class: 'biz' }, biz), el('h1', {}, j.result === 'cancelled' ? 'Cancelled' : 'Already cancelled'),
+            el('div', { class: 'box ok' }, j.result === 'cancelled' ? 'We have cancelled it and told ' + biz + '. You will get an email to confirm.' : 'There is nothing booked any more.'), again);
+        }
+        status.append(el('div', { class: 'box err' }, 'Something went wrong. Please try again, or reply to your email.'));
+      } catch (e) {
+        status.append(el('div', { class: 'box err' }, 'Could not reach the server. Please check your connection and try again.'));
+      }
+      btn.disabled = false; btn.textContent = confirmed ? 'Cancel this ' + what : 'Withdraw my request';
+    });
+    return el('div', {}, btn, status);
+  }
+
   function render(j) {
     selected = null;
     const biz = j.client.business_name, first = j.lead.first_name || '';
-    const parts = [el('p', { class: 'biz' }, biz), el('h1', {}, first ? 'Hi ' + first + ', choose a time' : 'Choose a time')];
+    const what = j.client.appt_label || 'appointment', tzn = j.client.tz_abbr ? ' (' + j.client.tz_abbr + ')' : '';
+    const conf = j.current && j.current.status === 'confirmed';
+    const parts = [el('p', { class: 'biz' }, biz), el('h1', {}, conf ? (first ? 'Hi ' + first : 'Your ' + what) : (first ? 'Hi ' + first + ', choose a time' : 'Choose a time'))];
     if (NOTICE) { parts.push(el('div', { class: 'box err', role: 'alert' }, NOTICE)); NOTICE = null; }
-    if (j.lead.address) parts.push(el('p', { class: 'muted' }, 'Free estimate visit at ' + j.lead.address));
+    if (j.lead.address) parts.push(el('p', { class: 'muted' }, 'Your ' + what + ' at ' + j.lead.address));
 
     if (j.current && j.current.status === 'confirmed') {
-      parts.push(el('div', { class: 'box ok' }, el('p', { class: 'big' }, 'Your visit is confirmed'), el('p', {}, j.current.label)));
-      parts.push(el('p', { class: 'muted' }, 'To change it, reply to your confirmation email.'));
+      parts.push(el('div', { class: 'box ok' }, el('p', { class: 'big' }, 'Your ' + what + ' is confirmed'), el('p', {}, j.current.label + tzn)));
+      if (j.client.location_text) parts.push(el('p', {}, el('strong', {}, 'Where / how: '), j.client.location_text));
+      parts.push(el('p', { class: 'muted' }, 'Need to cancel? You can do it here.'), cancelBox(what, true, biz));
       return view(...parts);
     }
     if (j.current) {
-      parts.push(el('div', { class: 'box ok' }, el('p', { class: 'big' }, 'You have requested ' + j.current.label),
-        el('p', {}, biz + ' will confirm by email. You can pick a different time below if you prefer.')));
+      parts.push(el('div', { class: 'box ok' }, el('p', { class: 'big' }, 'You have requested ' + j.current.label + tzn),
+        el('p', {}, biz + ' will confirm by email. You can pick a different time below if you prefer.')), cancelBox(what, false, biz));
     }
     if (!j.slots.length) {
       parts.push(el('div', { class: 'box' }, 'There are no open times right now. ' + biz + ' will be in touch, or reply to your email.'));
       return view(...parts);
     }
-    parts.push(el('p', { class: 'muted' }, 'Pick the time that suits you. ' + biz + ' will confirm it by email.'));
+    parts.push(el('p', { class: 'muted' }, 'Pick the time that suits you' + (j.client.tz_abbr ? ' (times are in ' + j.client.tz_abbr + ')' : '') + '. ' + biz + ' will confirm it by email.'));
     let lastDay = null, group = null;
     const holder = el('div', {});
     for (const s of j.slots) {
@@ -142,7 +172,7 @@
         return view(el('p', { class: 'biz' }, j.business_name || ''), el('h1', {}, 'Request sent'),
           el('div', { class: 'box ok' }, el('p', { class: 'big' }, j.slot ? j.slot.label : 'Your time'),
             el('p', {}, (j.business_name || 'The business') + ' will confirm by email. Until then, treat this as requested, not booked.')),
-          el('p', { class: 'muted' }, 'We have emailed you a copy. To change the time, reply to that email.'));
+          el('p', { class: 'muted' }, 'We have emailed you a copy. To change or cancel, use the link in that email.'));
       }
       if (j.result === 'slot_taken') {
         NOTICE = 'Sorry, that time was just taken. Here are the times that are still open.';

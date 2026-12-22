@@ -83,6 +83,8 @@
 
       <label class="consent"><input type="checkbox" id="consent" required> <span id="consenttext">I agree to be contacted about my enquiry.</span></label>
 
+      <p id="ainote" style="display:none;margin:0 0 4px;font-size:13px;color:#6b7280;">An automated tool may summarise your message to help the business reply faster. A person reads your message too.</p>
+
       <button id="go" type="submit">Send enquiry</button>
       <div id="err" class="msg" role="alert"></div>
     </form>
@@ -105,6 +107,7 @@
   const ENDPOINT = BASE ? BASE + (EST ? '/webhook/estimate-intake' : '/webhook/lead-intake') : '';
 
   const $ = id => document.getElementById(id);
+  if (window.AI_NOTICE === true) $('ainote').style.display = 'block';
   const f = $('f'), go = $('go'), err = $('err');
   const show = t => { err.textContent = t; err.className = 'msg err'; };
   const label = EST ? 'Continue' : 'Send enquiry';

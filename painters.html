@@ -59,7 +59,7 @@ footer{padding:26px 0 48px;border-top:1px solid var(--line);font-size:.9rem;colo
 <button data-choice="maybe">Maybe</button>
 <button data-choice="no">No</button>
 </div>
-<p class="err" id="err">Sorry, that did not go through. Please try once more, or email me at <a href="mailto:nivanpanghal@gmail.com">nivanpanghal@gmail.com</a>.</p>
+<p class="err" id="err">Sorry, that did not go through. Please try once more, or email me at <a href="mailto:info@kurso.in">info@kurso.in</a>.</p>
 </div>
 <div id="thanks">
 <h2>Thank you.</h2>
@@ -88,7 +88,7 @@ footer{padding:26px 0 48px;border-top:1px solid var(--line);font-size:.9rem;colo
 <li>Have you ever lost a job because you answered too late?</li>
 <li>After you give an estimate, how do you remember to follow up?</li>
 </ul>
-<p style="margin-top:14px">If you would rather write than tap, email me at <a href="mailto:nivanpanghal@gmail.com?subject=Painters%20question">nivanpanghal@gmail.com</a>. I read and answer every message myself.</p>
+<p style="margin-top:14px">If you would rather write than tap, email me at <a href="mailto:info@kurso.in?subject=Painters%20question">info@kurso.in</a>. I read and answer every message myself.</p>
 </section>
 
 <section>
@@ -112,8 +112,8 @@ footer{padding:26px 0 48px;border-top:1px solid var(--line);font-size:.9rem;colo
   var SUPABASE_ANON_KEY = 'sb_publishable_7ztjB0XLP5kKqIsXvpHzyQ_dlgVkejk';
   var PAGE = 'painters';
   var texts = {
-    yes: 'That is great to hear. If you would like to try it, email me at nivanpanghal@gmail.com with the website address of your estimate form, and I will set it up for you free for two weeks.',
-    maybe: 'Fair enough. If you have a question, or want to see how it would look for your business, email me at nivanpanghal@gmail.com. No pressure at all.',
+    yes: 'That is great to hear. If you would like to try it, email me at info@kurso.in with the website address of your estimate form, and I will set it up for you free for two weeks.',
+    maybe: 'Fair enough. If you have a question, or want to see how it would look for your business, email me at info@kurso.in. No pressure at all.',
     no: 'Thank you for telling me. That helps. I will not bother you again.'
   };
   var buttons = document.querySelectorAll('button[data-choice]');
@@ -135,7 +135,7 @@ footer{padding:26px 0 48px;border-top:1px solid var(--line);font-size:.9rem;colo
       document.getElementById('err').style.display = 'none';
       if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
         // Not set up yet: fall back to a plain email so no answer is lost.
-        window.location.href = 'mailto:nivanpanghal@gmail.com?subject=' + encodeURIComponent('Painters page: ' + choice);
+        window.location.href = 'mailto:info@kurso.in?subject=' + encodeURIComponent('Painters page: ' + choice);
         buttons.forEach(function(x){ x.disabled = false; });
         return;
       }

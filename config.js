@@ -3,5 +3,3 @@
 // Until it is set, the forms show "not live yet" instead of failing.
 window.N8N_BASE = '';
 
-// Set to true only when you switch the AI summary on (05_ai_summary.sql). It shows a one-line notice on the enquiry form.
-window.AI_NOTICE = false;

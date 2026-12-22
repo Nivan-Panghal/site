@@ -7,15 +7,17 @@
 <title>Contact us</title>
 <script src="config.js"></script>
 <!--
-  ONE FILE FOR EVERY CLIENT.
-  The n8n address lives in config.js (N8N_BASE). Per client, link to it like:
-    General enquiry form:  https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name
-    Booking form (customer then picks a time): https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name&f=book&w=estimate+visit&addr=1
-      f=book   customer picks one of the owner's times after sending the form
-      w=...    what the appointment is called (estimate visit, consultation, tour...)
-      addr=1   also ask for an address and ZIP code (use for visits at the customer's place); addr=0 for everything else
+  ONE FILE FOR EVERY CLIENT. The n8n address lives in config.js (N8N_BASE). Per client, link to it like:
+    https://automation.kurso.in/lead-form.html?key=THEIR_INTAKE_KEY&b=Their+Business+Name&f=book&type=painting&w=estimate+visit&addr=1
+      key    the client's intake key (the welcome email has the finished link, so you never type this)
+      b      business name shown on the form
+      f=book customer picks one of the owner's times after sending the form (leave out for a plain enquiry form)
+      type   painting | interior_design | plumbing | electrical | cleaning | landscaping | roofing | handyman | wedding | other
+             picks the wording and the questions on the form
+      w      what a visit is called (estimate visit, venue tour...)
+      addr   1 = ask for the job address and ZIP, 0 = don't
   To embed in the client's own site:
-    <iframe src="...that link..." style="width:100%;height:820px;border:0" title="Contact form"></iframe>
+    <iframe src="...that link..." style="width:100%;height:900px;border:0" title="Request form"></iframe>
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,74 +26,98 @@
   :root{--bg:#F6F8F9;--ink:#14232B;--muted:#4B5F68;--teal:#0F766E;--teal-d:#0B5A54;--line:#D5DEE2;--soft:#E7EFF1;--white:#fff;--err:#8A1F11}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Public Sans",system-ui,sans-serif}
-  main{max-width:540px;margin:0 auto;padding:24px 16px 40px}
-  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:24px}
-  h1{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.5rem;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
-  p.lead{color:var(--muted);margin:0 0 18px}
-  label{display:block;font-weight:600;font-size:.95rem;margin:16px 0 6px}
+  main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .top{background:var(--teal);color:var(--white);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .top .bizname{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:700;font-size:1.1rem;letter-spacing:-.005em}
+  .top .quick{font-size:.85rem;opacity:.9}
+  .body{padding:24px}
+  ol.steps{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 20px;font-size:.8rem;flex-wrap:wrap}
+  ol.steps li{padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted);font-weight:500}
+  ol.steps li.on{background:var(--teal);color:var(--white);font-weight:600}
+  h1{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.55rem;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+  p.lead{color:var(--muted);margin:0 0 6px}
+  fieldset{border:0;padding:0;margin:20px 0 0}
+  legend{font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-weight:700;font-size:1.02rem;padding:0;margin:0 0 2px}
+  label{display:block;font-weight:600;font-size:.95rem;margin:14px 0 6px}
   label small{font-weight:400;color:var(--muted)}
-  input[type=text],input[type=email],input[type=tel],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:11px 12px}
-  textarea{min-height:120px;resize:vertical}
-  input:focus,textarea:focus{outline:3px solid var(--teal);outline-offset:1px;border-color:transparent}
-  .consent{display:flex;gap:10px;align-items:flex-start;margin:18px 0 4px;font-weight:400}
-  .consent input{margin-top:6px}
-  button{width:100%;margin-top:18px;padding:13px 16px;border:0;border-radius:6px;background:var(--teal);color:var(--white);font:inherit;font-weight:600;cursor:pointer}
-  button:hover{background:var(--teal-d)}
-  button[disabled]{opacity:.6;cursor:progress}
-  .msg{margin-top:14px;padding:12px 14px;border-radius:6px;display:none;font-size:.95rem}
+  input[type=text],input[type=email],input[type=tel],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
+  textarea{min-height:110px;resize:vertical}
+  input:focus,textarea:focus,select:focus,button:focus-visible,.cta:focus-visible{outline:3px solid var(--teal);outline-offset:1px;border-color:transparent}
+  .row{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+  @media (max-width:480px){.row{grid-template-columns:1fr}.top{padding:12px 18px}.body{padding:20px 18px}}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin:20px 0 4px;font-weight:400;font-size:.95rem;color:var(--muted)}
+  .consent input{margin-top:5px;width:18px;height:18px;accent-color:var(--teal)}
+  button.go,.cta{display:block;width:100%;margin-top:18px;padding:14px 16px;border:0;border-radius:8px;background:var(--teal);color:var(--white);font:inherit;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
+  button.go:hover,.cta:hover{background:var(--teal-d)}
+  button.go[disabled]{opacity:.6;cursor:progress}
+  .note{font-size:.85rem;color:var(--muted);margin:10px 0 0;text-align:center}
+  .msg{margin-top:14px;padding:12px 14px;border-radius:8px;display:none;font-size:.95rem}
   .msg.err{display:block;background:#FBE9E7;color:var(--err)}
-  .done{display:none;text-align:center;padding:12px 0}
-  .done h2{color:var(--teal-d);margin:0 0 6px;font-family:"Bricolage Grotesque","Public Sans",sans-serif}
-  select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:11px 12px}
-  select:focus{outline:3px solid var(--teal);outline-offset:1px;border-color:transparent}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media (max-width:480px){.row{grid-template-columns:1fr}}
-  .est{display:none}
-  .cta{display:inline-block;margin-top:14px;padding:13px 22px;border-radius:6px;background:var(--teal);color:var(--white);font-weight:600;text-decoration:none}
-  .cta:hover{background:var(--teal-d)}
+  .done{display:none;text-align:center;padding:8px 0 4px}
+  .done .tick{width:52px;height:52px;border-radius:50%;background:var(--soft);color:var(--teal-d);display:grid;place-items:center;font-size:1.6rem;margin:0 auto 12px}
+  .done h2{color:var(--ink);margin:0 0 6px;font-family:"Bricolage Grotesque","Public Sans",sans-serif;font-size:1.4rem}
+  .done p{color:var(--muted);margin:0 0 6px}
+  .hide,[hidden]{display:none!important}
   .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
 <body>
 <main>
   <div class="card">
-    <form id="f" novalidate>
-      <h1 id="title">Send us an enquiry</h1>
-      <p class="lead" id="lead">Tell us what you need and we will get back to you shortly.</p>
+    <div class="top"><span class="bizname" id="bizname">Request form</span><span class="quick">Takes about a minute</span></div>
+    <div class="body">
+      <ol class="steps" id="steps" hidden>
+        <li class="on">1. Your details</li><li>2. Choose a time</li><li>3. Confirmed by email</li>
+      </ol>
+      <form id="f" novalidate>
+        <h1 id="title">Send us an enquiry</h1>
+        <p class="lead" id="lead">Tell us what you need and we will get back to you shortly.</p>
 
-      <label for="name">Your name</label>
-      <input id="name" name="name" type="text" autocomplete="name" required maxlength="200">
+        <fieldset>
+          <legend>About you</legend>
+          <label for="name">Your name</label>
+          <input id="name" name="name" type="text" autocomplete="name" required maxlength="200">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+          <label for="phone">Phone <small>(optional, but handy if they need to reach you quickly)</small></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="50">
+        </fieldset>
 
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+        <fieldset class="est hide" id="addrbox">
+          <legend>Where is the job?</legend>
+          <div class="row">
+            <div><label for="address">Address <small>(street and town)</small></label>
+              <input id="address" name="address" type="text" autocomplete="street-address" maxlength="300"></div>
+            <div><label for="zip">ZIP / postcode</label>
+              <input id="zip" name="zip" type="text" inputmode="text" autocomplete="postal-code" maxlength="12"></div>
+          </div>
+        </fieldset>
 
-      <label for="phone">Phone <small>(optional)</small></label>
-      <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="50">
+        <fieldset>
+          <legend id="aboutjob">About the job</legend>
+          <div id="jobbox"><label for="job" id="joblabel">What do you need?</label>
+            <select id="job" name="job"></select></div>
+          <div id="whenbox"><label for="when" id="whenlabel">When would you like it done?</label>
+            <select id="when" name="when"></select></div>
+          <label for="message"><span id="msglabel">Anything else we should know? <small>(optional)</small></span></label>
+          <textarea id="message" name="message" maxlength="4000"></textarea>
+        </fieldset>
 
-      <div class="est">
-        <label for="address">Address <small>(street and city)</small></label>
-        <input id="address" name="address" type="text" autocomplete="street-address" maxlength="300">
+        <div class="hp" aria-hidden="true"><label>Leave empty <input type="text" name="_hp" tabindex="-1" autocomplete="off"></label></div>
 
-        <label for="zip">ZIP code</label>
-        <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="12">
+        <label class="consent"><input type="checkbox" id="consent" required> <span id="consenttext">I agree to be contacted about my enquiry.</span></label>
+
+        <button id="go" class="go" type="submit">Send enquiry</button>
+        <p class="note" id="after"></p>
+        <div id="err" class="msg" role="alert"></div>
+      </form>
+      <div id="done" class="done" role="status">
+        <div class="tick" aria-hidden="true">&#10003;</div>
+        <h2 id="donetitle">Thank you</h2>
+        <p id="donemsg">We have received your enquiry and will be in touch shortly.</p>
+        <a id="pickbtn" class="cta hide" href="#">Choose a time</a>
       </div>
-
-      <label for="message"><span id="msglabel">How can we help?</span></label>
-      <textarea id="message" name="message" maxlength="5000"></textarea>
-
-      <div class="hp" aria-hidden="true"><label>Leave empty <input type="text" name="_hp" tabindex="-1" autocomplete="off"></label></div>
-
-      <label class="consent"><input type="checkbox" id="consent" required> <span id="consenttext">I agree to be contacted about my enquiry.</span></label>
-
-      <p id="ainote" style="display:none;margin:0 0 4px;font-size:13px;color:#6b7280;">An automated tool may summarise your message to help the business reply faster. A person reads your message too.</p>
-
-      <button id="go" type="submit">Send enquiry</button>
-      <div id="err" class="msg" role="alert"></div>
-    </form>
-    <div id="done" class="done" role="status">
-      <h2>Thank you</h2>
-      <p id="donemsg">We have received your enquiry and will be in touch shortly.</p>
-      <a id="pickbtn" class="cta" href="#" style="display:none">Choose a time</a>
     </div>
   </div>
 </main>
@@ -106,22 +132,66 @@
   const BASE = String(window.N8N_BASE || '').replace(/\/+$/, '');
   const ENDPOINT = BASE ? BASE + (EST ? '/webhook/estimate-intake' : '/webhook/lead-intake') : '';
 
+  // The words and questions for each kind of business. 'jobs' are the choices in "What do you need?".
+  const WHEN_DEFAULT = ['As soon as possible', 'Within 2 weeks', 'Within a month', 'Just getting prices'];
+  const TYPES = {
+    painting: { title: 'Request a painting estimate', lead: 'Tell us about the job and we will come and take a look.', jobLabel: 'What needs painting?',
+      jobs: ['Inside the house', 'Outside the house', 'Inside and outside', 'Cabinets or furniture', 'Fence, deck or garage', 'Something else'],
+      hint: 'Which rooms or areas? Roughly how big? Any colours in mind?' },
+    interior_design: { title: 'Start your interior design project', lead: 'Tell us about your space and the look you want.', jobLabel: 'What are you after?',
+      jobs: ['A whole home', 'One or two rooms', 'Kitchen', 'Bathroom', 'Furniture and styling', 'Something else'],
+      hint: 'Tell us about the space, your style and your budget range if you have one.' },
+    plumbing: { title: 'Request a plumbing visit', lead: 'Tell us what is going on and we will get you booked in.', jobLabel: 'What is the problem?',
+      jobs: ['Leak or burst pipe', 'Blocked drain or toilet', 'No hot water', 'Tap, shower or toilet repair', 'New installation', 'Something else'],
+      hint: 'What is happening, and where in the house? For an emergency, please also phone the business.' },
+    electrical: { title: 'Request an electrician', lead: 'Tell us what you need and we will arrange a visit.', jobLabel: 'What do you need?',
+      jobs: ['Power or fuse problem', 'Lights or sockets', 'New wiring or rewiring', 'Appliance or EV charger fitting', 'Safety check', 'Something else'],
+      hint: 'What is happening, and where in the house? If it is not safe, please also phone the business.' },
+    cleaning: { title: 'Get a cleaning quote', lead: 'Tell us about your home and we will arrange a quick visit to quote.', jobLabel: 'What kind of clean?',
+      jobs: ['Regular home cleaning', 'One-off deep clean', 'Move-in or move-out', 'After building work', 'Office or business', 'Something else'],
+      hint: 'How many rooms, roughly how big, and anything special we should know?' },
+    landscaping: { title: 'Request a garden quote', lead: 'Tell us about your garden and we will come and have a look.', jobLabel: 'What do you need?',
+      jobs: ['Lawn care', 'Garden design', 'Trees and hedges', 'Patio or decking', 'Fencing', 'Something else'],
+      hint: 'Roughly how big is the garden, and what would you like done?' },
+    roofing: { title: 'Request a roofing visit', lead: 'Tell us what is wrong and we will arrange an inspection.', jobLabel: 'What do you need?',
+      jobs: ['Leak or storm damage', 'Roof inspection', 'Repair', 'New roof', 'Gutters', 'Something else'],
+      hint: 'What can you see? Is water getting in? For an emergency, please also phone the business.' },
+    handyman: { title: 'Request a handyman visit', lead: 'Tell us what needs doing and we will arrange a time.', jobLabel: 'What needs doing?',
+      jobs: ['Small repairs', 'Assembly or mounting', 'Doors or windows', 'Carpentry', 'A list of odd jobs', 'Something else'],
+      hint: 'List the jobs, as many as you like.' },
+    wedding: { title: 'Ask about your wedding date', lead: 'Tell us about your day and we will arrange a tour.', jobLabel: 'What are you planning?',
+      jobs: ['Ceremony and reception', 'Ceremony only', 'Reception only', 'Rehearsal dinner', 'Another event', 'Not sure yet'],
+      whenLabel: 'When is the wedding?', when: ['Within 3 months', '3 to 6 months', '6 to 12 months', 'More than a year away', 'Date not decided'],
+      hint: 'Roughly how many guests, and what kind of day do you have in mind?' },
+    other: { title: 'Send us your request', lead: 'Tell us what you need and we will get back to you.', jobLabel: '', jobs: [],
+      hint: 'Tell us what you need.' }
+  };
+  const TYPE = TYPES[params.get('type')] ? params.get('type') : 'other';
+  const P = TYPES[TYPE];
+
   const $ = id => document.getElementById(id);
-  if (window.AI_NOTICE === true) $('ainote').style.display = 'block';
   const f = $('f'), go = $('go'), err = $('err');
   const show = t => { err.textContent = t; err.className = 'msg err'; };
-  const label = EST ? 'Continue' : 'Send enquiry';
+  const label = EST ? 'Continue to choose a time' : 'Send my request';
+  const fill = (sel, first, options) => { sel.replaceChildren(); const o0 = document.createElement('option'); o0.value = ''; o0.textContent = first; sel.append(o0); for (const t of options) { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.append(o); } };
 
-  if (BIZ) { document.title = BIZ; $('title').textContent = (EST ? 'Book with ' : 'Contact ') + BIZ; }
+  if (BIZ) { document.title = BIZ; $('bizname').textContent = BIZ; }
+  $('title').textContent = P.title;
+  $('lead').textContent = P.lead;
+  $('message').placeholder = P.hint;
+  if (P.jobs.length) { $('joblabel').textContent = P.jobLabel; fill($('job'), 'Choose one', P.jobs); $('job').required = true; }
+  else { $('jobbox').classList.add('hide'); }
+  $('whenlabel').textContent = P.whenLabel || 'When would you like it done?';
+  fill($('when'), 'Choose one', P.when || WHEN_DEFAULT);
+  $('aboutjob').textContent = TYPE === 'wedding' ? 'About your day' : 'About the job';
+  $('consenttext').textContent = 'I agree to be contacted about my request.';
+  go.textContent = label;
   if (EST) {
-    if (!BIZ) $('title').textContent = 'Book a ' + WHAT;
-    if (ADDR) { document.querySelector('.est').style.display = 'block'; $('address').required = true; $('zip').required = true; }
-    $('lead').textContent = 'Tell us a little about what you need. Next you can pick a time for your ' + WHAT + '.';
-    $('msglabel').innerHTML = 'Anything we should know? <small>(optional)</small>';
-    $('consenttext').textContent = 'I agree to be contacted about my request.';
-    go.textContent = label;
-  } else {
-    $('message').required = true;
+    $('steps').hidden = false;
+    $('after').textContent = 'Next you will pick a time for your ' + WHAT + '. Nothing is booked until ' + (BIZ || 'the business') + ' confirms it.';
+    if (ADDR) { $('addrbox').classList.remove('hide'); $('address').required = true; $('zip').required = true; }
+  } else if (TYPE === 'other') {
+    $('message').required = true; $('msglabel').textContent = 'How can we help?';
   }
 
   f.addEventListener('submit', async e => {
@@ -131,31 +201,44 @@
     if (!KEY) return show('This form is not set up correctly (missing key). Please contact the business directly.');
     if (!f.checkValidity() || !$('consent').checked) { f.reportValidity(); return; }
     go.disabled = true; go.textContent = 'Sending…';
+    // What the customer chose goes into the message, so the owner reads it as plain text.
+    const job = f.job.value, when = f.when.value, text = f.message.value.trim();
+    const lines = [];
+    if (job) lines.push((TYPE === 'wedding' ? 'Event: ' : 'Job: ') + job);
+    if (when && !EST) lines.push((P.whenLabel ? 'Wedding: ' : 'Wanted: ') + when);
+    if (text) lines.push(lines.length ? 'Details: ' + text : text);
     const data = {
       key: KEY, name: f.name.value, email: f.email.value, phone: f.phone.value,
-      message: f.message.value, consent_to_contact: 'true', _hp: f._hp.value,
+      message: lines.join('\n'), consent_to_contact: 'true', _hp: f._hp.value,
       source: EST ? 'booking_form' : 'hosted_form'
     };
+    if (EST && when) data.timeline = (P.whenLabel ? 'Wedding ' : '') + when;
     if (ADDR) Object.assign(data, { address: f.address.value, zip: f.zip.value });
     try {
       // urlencoded = a "simple" request, so no CORS preflight is needed
       const r = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(data) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) {
-        f.style.display = 'none'; $('done').style.display = 'block';
+        f.style.display = 'none'; $('steps').hidden = true; $('done').style.display = 'block';
+        const first = f.name.value.trim().split(/\s+/)[0];
+        $('donetitle').textContent = first ? 'Thanks, ' + first : 'Thank you';
         if (EST) {
           const who = j.business_name || BIZ || 'We';
           if (j.next === 'pick' && j.pick_url) {
-            $('donemsg').textContent = 'Your request is in. The last step is choosing a time for your ' + WHAT + '.';
-            const b = $('pickbtn'); b.href = j.pick_url; b.style.display = 'inline-block';
-            b.target = '_top';
+            $('steps').hidden = false; $('steps').children[0].className = ''; $('steps').children[1].className = 'on';
+            $('donemsg').textContent = 'Your details are in. The last step is choosing a time for your ' + WHAT + '.';
+            const b = $('pickbtn'); b.href = j.pick_url; b.classList.remove('hide'); b.target = '_top';
+            // On the business's own page (inside a frame) the customer taps the button. On this page we just take them there.
+            if (window.top === window.self) setTimeout(() => { location.href = j.pick_url; }, 900);
           } else if (j.next === 'area') {
-            $('donemsg').textContent = who + ' will look at your request and get back to you.';
+            $('donemsg').textContent = who + ' will look at your request and get back to you by email.';
           } else if (j.next === 'wait') {
             $('donemsg').textContent = who + ' has your request and will be in touch shortly to arrange your ' + WHAT + '.';
           } else {
             $('donemsg').textContent = 'We already have your request and have passed on your message.';
           }
+        } else {
+          $('donemsg').textContent = (j.business_name || BIZ || 'The business') + ' has your message and will be in touch shortly. We have also emailed you a confirmation.';
         }
         return;
       }

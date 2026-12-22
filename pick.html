@@ -38,6 +38,11 @@
   .box.ok{background:#E3F4EA;color:#0B4A2A}
   .box.err{background:#FBE9E7;color:var(--err)}
   .big{font-size:1.15rem;font-weight:600;margin:0}
+  [hidden]{display:none!important}
+  ol.steps{list-style:none;display:flex;gap:6px;padding:0;margin:0 0 18px;font-size:.8rem;flex-wrap:wrap}
+  ol.steps li{padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted);font-weight:500}
+  ol.steps li.on{background:var(--teal);color:var(--white);font-weight:600}
+  ol.steps li.past{background:var(--soft);color:var(--teal-d)}
   .quiet{font:inherit;color:var(--err);background:none;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;cursor:pointer;min-height:44px;margin-top:6px}
   .quiet:hover{background:#FBE9E7;border-color:var(--err)}
   .quiet[disabled]{opacity:.55;cursor:not-allowed}
@@ -63,6 +68,8 @@
     for (const kid of kids) n.append(kid);
     return n;
   }
+  const steps = n => el('ol', { class: 'steps', 'aria-label': 'Progress' },
+    ...['1. Your details', '2. Choose a time', '3. Confirmed by email'].map((t, i) => el('li', { class: i + 1 === n ? 'on' : (i + 1 < n ? 'past' : '') }, (i + 1 < n ? '\u2713 ' : '') + t.slice(3))));
   function view(...nodes) { card.replaceChildren(...nodes); }
   function message(title, text, kind) {
     view(el('h1', {}, title), el('div', { class: 'box ' + (kind || '') }, text));
@@ -122,7 +129,7 @@
     const biz = j.client.business_name, first = j.lead.first_name || '';
     const what = j.client.appt_label || 'appointment', tzn = j.client.tz_abbr ? ' (' + j.client.tz_abbr + ')' : '';
     const conf = j.current && j.current.status === 'confirmed';
-    const parts = [el('p', { class: 'biz' }, biz), el('h1', {}, conf ? (first ? 'Hi ' + first : 'Your ' + what) : (first ? 'Hi ' + first + ', choose a time' : 'Choose a time'))];
+    const parts = [steps(conf ? 4 : 2), el('p', { class: 'biz' }, biz), el('h1', {}, conf ? (first ? 'Hi ' + first : 'Your ' + what) : (first ? 'Hi ' + first + ', choose a time' : 'Choose a time'))];
     if (NOTICE) { parts.push(el('div', { class: 'box err', role: 'alert' }, NOTICE)); NOTICE = null; }
     if (j.lead.address) parts.push(el('p', { class: 'muted' }, 'Your ' + what + ' at ' + j.lead.address));
 
@@ -169,7 +176,7 @@
       const r = await fetch(BASE + '/webhook/pick', { method: 'POST', body: new URLSearchParams({ payload: JSON.stringify({ l: L, t: T, slot: selected.id }) }) });
       const j = await r.json().catch(() => ({}));
       if (j.result === 'requested' || j.result === 'already_requested') {
-        return view(el('p', { class: 'biz' }, j.business_name || ''), el('h1', {}, 'Request sent'),
+        return view(steps(3), el('p', { class: 'biz' }, j.business_name || ''), el('h1', {}, 'Request sent'),
           el('div', { class: 'box ok' }, el('p', { class: 'big' }, j.slot ? j.slot.label : 'Your time'),
             el('p', {}, (j.business_name || 'The business') + ' will confirm by email. Until then, treat this as requested, not booked.')),
           el('p', { class: 'muted' }, 'We have emailed you a copy. To change or cancel, use the link in that email.'));

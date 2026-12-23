@@ -1,6 +1,7 @@
 /* Shared styles for the marketing and policy pages. The forms and booking pages keep their own styles. */
 :root{--bg:#F6F8F9;--ink:#14232B;--muted:#4B5F68;--teal:#0F766E;--teal-d:#0B5A54;--teal-l:#CFE8E4;--line:#D5DEE2;--soft:#E7EFF1;--white:#fff;--amber:#B45309;--amber-bg:#FEF3E2}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Public Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1040px;margin:0 auto;padding:0 22px}

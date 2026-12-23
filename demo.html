@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo – Leadpath</title>
+<meta name="description" content="A short demo of Leadpath: instant enquiry alerts and visit booking for home service businesses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<style>
+.dm{padding-top:40px;padding-bottom:20px}
+.dm h1{font-size:clamp(1.8rem,4.6vw,2.6rem);margin-bottom:12px}
+.dm .lead{color:var(--muted);font-size:1.05rem;margin-bottom:26px}
+.player{max-width:920px;margin:0 auto 22px}
+.frame{position:relative;aspect-ratio:16/9;background:#0C1A20;border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 48px -28px rgba(20,35,43,.55)}
+.frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0C1A20;display:block}
+.frame .fallback{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#D7E6E9;font-size:.98rem}
+.frame .fallback a{color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:26px 0 8px}
+.small{text-align:center;color:var(--muted);font-size:.92rem;margin:0 auto}
+@media(max-width:560px){.frame{border-radius:12px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span>Leadpath</a>
+  <nav class="nav"><a class="btn sm" href="index.html#trial">Free trial</a></nav>
+</div></header>
+<main><div class="wrap"><div class="dm">
+  <h1>See Leadpath working</h1>
+  <p class="lead">A short walk through one enquiry, from the customer’s form to the confirmed visit. The demo shows a painting company, and the same flow works for any business that visits before it quotes. All names and details in it are sample data.</p>
+  <div class="player">
+    <div class="frame">
+      <video id="demo-video" controls playsinline preload="metadata" aria-label="Leadpath demo video"></video>
+      <div class="fallback" id="demo-fallback" hidden><p>The demo video is not available right now.<br>Email <a href="mailto:info@kurso.in?subject=Demo%20video">info@kurso.in</a> and we will send it to you.</p></div>
+    </div>
+  </div>
+  <div class="cta"><a class="btn" href="index.html#trial">Ask for the free 2-week trial</a><a class="btn ghost" href="index.html">See how it works</a></div>
+  <p class="small">Free for two weeks, no payment details needed, cancel any time.</p>
+</div></div></main>
+<footer class="foot"><div class="wrap">
+  <div class="grid">
+    <div><strong>Leadpath</strong><p>Never lose an enquiry again. Instant alerts and visit booking for home service businesses.</p></div>
+    <div><h4>Product</h4><a href="index.html#how">How it works</a><a href="index.html#pricing">Pricing</a><a href="index.html#faq">Questions</a></div>
+    <div><h4>Legal</h4><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a><a href="refunds.html">Refund and Cancellation</a></div>
+  </div>
+  <div class="fine">© 2026 Leadpath · <a style="display:inline" href="mailto:info@kurso.in">info@kurso.in</a></div>
+</div></footer>
+<script src="demo-config.js"></script>
+<script src="demo-player.js"></script>
+</body>
+</html>

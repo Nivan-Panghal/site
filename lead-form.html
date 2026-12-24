@@ -70,6 +70,7 @@
       <ol class="steps" id="steps" hidden>
         <li class="on">1. Your details</li><li>2. Choose a time</li><li>3. Confirmed by email</li>
       </ol>
+      <p class="note" id="loadmsg" hidden>Loading the form…</p>
       <form id="f" novalidate>
         <h1 id="title">Send us an enquiry</h1>
         <p class="lead" id="lead">Tell us what you need and we will get back to you shortly.</p>
@@ -124,11 +125,14 @@
 
 <script>
   const params = new URLSearchParams(location.search);
+  // New links are short: lead-form.html?c=oakline-painting-7k2q. The business name, kind of business and
+  // appointment wording are then fetched from the server. Older long links (key=...&b=...) still work.
+  const SLUG = (params.get('c') || '').trim().toLowerCase();
   const KEY = (params.get('key') || '').trim();
-  const BIZ = (params.get('b') || '').trim().slice(0, 80);
-  const EST = ['book', 'estimate'].includes(params.get('f'));
-  const ADDR = EST && (params.get('addr') === '1' || (params.get('f') === 'estimate' && params.get('addr') === null));
-  const WHAT = (params.get('w') || '').replace(/[^A-Za-z0-9 \/&-]/g, '').trim().slice(0, 40).toLowerCase() || 'appointment';
+  let BIZ = (params.get('b') || '').trim().slice(0, 80);
+  let EST = ['book', 'estimate'].includes(params.get('f')) || !!SLUG;
+  let ADDR = EST && (params.get('addr') === '1' || (params.get('f') === 'estimate' && params.get('addr') === null));
+  let WHAT = (params.get('w') || '').replace(/[^A-Za-z0-9 \/&-]/g, '').trim().slice(0, 40).toLowerCase() || 'appointment';
   const BASE = String(window.N8N_BASE || '').replace(/\/+$/, '');
   const ENDPOINT = BASE ? BASE + (EST ? '/webhook/estimate-intake' : '/webhook/lead-intake') : '';
 
@@ -166,8 +170,8 @@
     other: { title: 'Send us your request', lead: 'Tell us what you need and we will get back to you.', jobLabel: '', jobs: [],
       hint: 'Tell us what you need.' }
   };
-  const TYPE = TYPES[params.get('type')] ? params.get('type') : 'other';
-  const P = TYPES[TYPE];
+  let TYPE = TYPES[params.get('type')] ? params.get('type') : 'other';
+  let P = TYPES[TYPE];
 
   const $ = id => document.getElementById(id);
   const f = $('f'), go = $('go'), err = $('err');
@@ -175,30 +179,55 @@
   const label = EST ? 'Continue to choose a time' : 'Send my request';
   const fill = (sel, first, options) => { sel.replaceChildren(); const o0 = document.createElement('option'); o0.value = ''; o0.textContent = first; sel.append(o0); for (const t of options) { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.append(o); } };
 
-  if (BIZ) { document.title = BIZ; $('bizname').textContent = BIZ; }
-  $('title').textContent = P.title;
-  $('lead').textContent = P.lead;
-  $('message').placeholder = P.hint;
-  if (P.jobs.length) { $('joblabel').textContent = P.jobLabel; fill($('job'), 'Choose one', P.jobs); $('job').required = true; }
-  else { $('jobbox').classList.add('hide'); }
-  $('whenlabel').textContent = P.whenLabel || 'When would you like it done?';
-  fill($('when'), 'Choose one', P.when || WHEN_DEFAULT);
-  $('aboutjob').textContent = TYPE === 'wedding' ? 'About your day' : 'About the job';
-  $('consenttext').textContent = 'I agree to be contacted about my request.';
-  go.textContent = label;
-  if (EST) {
-    $('steps').hidden = false;
-    $('after').textContent = 'Next you will pick a time for your ' + WHAT + '. Nothing is booked until ' + (BIZ || 'the business') + ' confirms it.';
-    if (ADDR) { $('addrbox').classList.remove('hide'); $('address').required = true; $('zip').required = true; }
-  } else if (TYPE === 'other') {
-    $('message').required = true; $('msglabel').textContent = 'How can we help?';
+  function init() {
+    if (BIZ) { document.title = BIZ; $('bizname').textContent = BIZ; }
+    $('title').textContent = P.title;
+    $('lead').textContent = P.lead;
+    $('message').placeholder = P.hint;
+    if (P.jobs.length) { $('joblabel').textContent = P.jobLabel; fill($('job'), 'Choose one', P.jobs); $('job').required = true; }
+    else { $('jobbox').classList.add('hide'); }
+    $('whenlabel').textContent = P.whenLabel || 'When would you like it done?';
+    fill($('when'), 'Choose one', P.when || WHEN_DEFAULT);
+    $('aboutjob').textContent = TYPE === 'wedding' ? 'About your day' : 'About the job';
+    $('consenttext').textContent = 'I agree to be contacted about my request.';
+    go.textContent = label;
+    if (EST) {
+      $('steps').hidden = false;
+      $('after').textContent = 'Next you will pick a time for your ' + WHAT + '. Nothing is booked until ' + (BIZ || 'the business') + ' confirms it.';
+      if (ADDR) { $('addrbox').classList.remove('hide'); $('address').required = true; $('zip').required = true; }
+    } else if (TYPE === 'other') {
+      $('message').required = true; $('msglabel').textContent = 'How can we help?';
+    }
+    f.style.display = '';
+    $('loadmsg').hidden = true;
   }
+
+  // Short link: ask the server who this form is for, then build the page. Otherwise build it from the link itself.
+  function boot() {
+    if (!SLUG) { init(); return; }
+    f.style.display = 'none';
+    if (!BASE) { $('loadmsg').hidden = false; $('loadmsg').textContent = 'This form is not live yet. Please contact the business directly.'; return; }
+    $('loadmsg').hidden = false;
+    fetch(BASE + '/webhook/form-config?c=' + encodeURIComponent(SLUG))
+      .then(r => r.json().catch(() => ({})).then(j => ({ r, j })))
+      .then(({ r, j }) => {
+        if (!r.ok || !j.ok) { $('loadmsg').textContent = 'This link is not working. Please contact the business directly.'; return; }
+        BIZ = String(j.business_name || '').slice(0, 80);
+        WHAT = String(j.appt_label || 'appointment').replace(/[^A-Za-z0-9 \/&-]/g, '').trim().slice(0, 40).toLowerCase() || 'appointment';
+        ADDR = j.ask_address === true;
+        TYPE = TYPES[j.type] ? j.type : 'other';
+        P = TYPES[TYPE];
+        init();
+      })
+      .catch(() => { $('loadmsg').textContent = 'Could not load the form. Please check your connection and try again.'; });
+  }
+  boot();
 
   f.addEventListener('submit', async e => {
     e.preventDefault();
     err.className = 'msg';
     if (!ENDPOINT) return show('This form is not live yet. Please contact the business directly.');
-    if (!KEY) return show('This form is not set up correctly (missing key). Please contact the business directly.');
+    if (!KEY && !SLUG) return show('This form is not set up correctly. Please contact the business directly.');
     if (!f.checkValidity() || !$('consent').checked) { f.reportValidity(); return; }
     go.disabled = true; go.textContent = 'Sending…';
     // What the customer chose goes into the message, so the owner reads it as plain text.
@@ -208,10 +237,11 @@
     if (when && !EST) lines.push((P.whenLabel ? 'Wedding: ' : 'Wanted: ') + when);
     if (text) lines.push(lines.length ? 'Details: ' + text : text);
     const data = {
-      key: KEY, name: f.name.value, email: f.email.value, phone: f.phone.value,
+      name: f.name.value, email: f.email.value, phone: f.phone.value,
       message: lines.join('\n'), consent_to_contact: 'true', _hp: f._hp.value,
       source: EST ? 'booking_form' : 'hosted_form'
     };
+    if (SLUG) data.c = SLUG; else data.key = KEY;
     if (EST && when) data.timeline = (P.whenLabel ? 'Wedding ' : '') + when;
     if (ADDR) Object.assign(data, { address: f.address.value, zip: f.zip.value });
     try {
